@@ -1,21 +1,30 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { PERSONALITIES } from '../data/catProfile'
+import type { CatProfile, Personality } from '../types'
 import { CloseIcon } from './Icons'
 
 /** Hoja inferior (bottom sheet) para editar el perfil del gato. */
 // Se monta sólo cuando está abierto, así el borrador siempre parte del perfil guardado.
-export default function SettingsModal({ profile, onSave, onClose }) {
+interface SettingsModalProps {
+  profile: CatProfile
+  onSave: (profile: CatProfile) => void
+  onClose: () => void
+}
+
+export default function SettingsModal({ profile, onSave, onClose }: SettingsModalProps) {
   const [draft, setDraft] = useState(profile)
 
   useEffect(() => {
-    const onKey = (event) => event.key === 'Escape' && onClose()
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose()
+    }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [onClose])
 
   const name = draft.name.trim()
 
-  const handleSubmit = (event) => {
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (!name) return
     onSave({ ...draft, name })
@@ -64,7 +73,7 @@ export default function SettingsModal({ profile, onSave, onClose }) {
         <fieldset>
           <legend className="mb-1.5 text-sm font-medium text-stone-700">Personalidad</legend>
           <div className="space-y-2">
-            {Object.entries(PERSONALITIES).map(([key, p]) => {
+            {(Object.entries(PERSONALITIES) as [Personality, (typeof PERSONALITIES)[Personality]][]).map(([key, p]) => {
               const selected = draft.personality === key
               return (
                 <label

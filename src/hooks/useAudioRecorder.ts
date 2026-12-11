@@ -1,28 +1,43 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import type { RecorderError } from '../types'
 
-/**
- * Graba un único archivo de audio continuo con MediaRecorder y expone un
- * AnalyserNode para dibujar la onda en vivo.
- *
- * error: null | 'unsupported' | 'denied' | 'unavailable'
- */
-export function useAudioRecorder() {
+declare global {
+  interface Window {
+    webkitAudioContext?: typeof AudioContext
+  }
+}
+
+export interface AudioRecorder {
+  isRecording: boolean
+  /** Segundos transcurridos de la grabación actual. */
+  elapsed: number
+  /** Para dibujar la onda en vivo (null si no se está grabando). */
+  analyser: AnalyserNode | null
+  error: RecorderError | null
+  start: () => Promise<boolean>
+  /** Detiene la grabación y resuelve con el audio grabado (o null). */
+  stop: () => Promise<Blob | null>
+  clearError: () => void
+}
+
+/** Graba un único archivo de audio continuo con MediaRecorder. */
+export function useAudioRecorder(): AudioRecorder {
   const [isRecording, setIsRecording] = useState(false)
   const [elapsed, setElapsed] = useState(0)
-  const [analyser, setAnalyser] = useState(null)
-  const [error, setError] = useState(null)
+  const [analyser, setAnalyser] = useState<AnalyserNode | null>(null)
+  const [error, setError] = useState<RecorderError | null>(null)
 
-  const recorderRef = useRef(null)
-  const streamRef = useRef(null)
-  const audioCtxRef = useRef(null)
-  const chunksRef = useRef([])
-  const timerRef = useRef(null)
+  const recorderRef = useRef<MediaRecorder | null>(null)
+  const streamRef = useRef<MediaStream | null>(null)
+  const audioCtxRef = useRef<AudioContext | null>(null)
+  const chunksRef = useRef<Blob[]>([])
+  const timerRef = useRef<ReturnType<typeof setInterval> | undefined>(undefined)
 
   const release = useCallback(() => {
     clearInterval(timerRef.current)
     streamRef.current?.getTracks().forEach((track) => track.stop())
     if (audioCtxRef.current && audioCtxRef.current.state !== 'closed') {
-      audioCtxRef.current.close()
+      void audioCtxRef.current.close()
     }
     streamRef.current = null
     audioCtxRef.current = null
@@ -42,7 +57,7 @@ export function useAudioRecorder() {
       return false
     }
 
-    let stream
+    let stream: MediaStream
     try {
       stream = await navigator.mediaDevices.getUserMedia({
         audio: {
@@ -53,11 +68,11 @@ export function useAudioRecorder() {
         },
       })
     } catch (err) {
-      setError(err?.name === 'NotAllowedError' ? 'denied' : 'unavailable')
+      setError(err instanceof DOMException && err.name === 'NotAllowedError' ? 'denied' : 'unavailable')
       return false
     }
 
-    const AudioCtx = window.AudioContext || window.webkitAudioContext
+    const AudioCtx = window.AudioContext ?? window.webkitAudioContext
     const audioCtx = new AudioCtx()
     const source = audioCtx.createMediaStreamSource(stream)
     const analyserNode = audioCtx.createAnalyser()
@@ -88,10 +103,9 @@ export function useAudioRecorder() {
     return true
   }, [])
 
-  /** Detiene la grabación y resuelve con el Blob de audio (o null). */
   const stop = useCallback(
     () =>
-      new Promise((resolve) => {
+      new Promise<Blob | null>((resolve) => {
         const recorder = recorderRef.current
         if (!recorder || recorder.state === 'inactive') {
           release()

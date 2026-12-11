@@ -4,30 +4,43 @@ Intérprete **lúdico** de conversaciones entre tu gato y tú. No es una traducc
 gatos no tienen un idioma con significados fijos): interpreta señales reales —tipo de maullido,
 contexto, lenguaje corporal— y las convierte en un chat divertido con la "personalidad" de tu gato.
 
-PWA mobile-first construida con **React + Vite + Tailwind CSS v4**, instalable en el celular.
+PWA mobile-first construida con **React + TypeScript + Vite + Tailwind CSS v4**, instalable en el celular.
 
 ## Scripts
 
 ```bash
 npm install
-npm run dev       # servidor de desarrollo
-npm run build     # build de producción (genera el service worker y el manifest)
-npm run preview   # sirve el build (para probar la instalación como PWA)
+npm run dev        # servidor de desarrollo
+npm run typecheck  # TypeScript (strict)
+npm run build      # typecheck + build de producción (service worker y manifest)
+npm run preview    # sirve el build (para probar la instalación como PWA)
 npm run lint
 ```
 
 > El micrófono sólo funciona en `localhost` o HTTPS. Para probar en el celular dentro de tu red
-> usa `npm run dev -- --host` con un túnel HTTPS, o despliega el build (Vercel, Netlify...).
+> usa un túnel HTTPS, o despliega el build (Vercel, Netlify...).
 
-## Flujo del MVP
+## Cómo funciona
 
 1. **Start Recording** → graba un único audio continuo con `MediaRecorder` y muestra una onda en vivo.
-2. **Stop & Translate** → "Analizando audio con IA..." (simulado).
+2. **Stop & Translate** → "Analizando audio con IA..." (simulado en el MVP).
 3. La conversación aparece mensaje por mensaje con indicador de "Escribiendo...":
-   humano a la derecha (transcripción), gato a la izquierda (emoji + interpretación + la señal real que la justifica).
-4. **✏️ Edit mood** → el humano corrige el estado de ánimo; el mensaje cambia y queda marcado como corregido
-   (se guarda `aiMood` para usarlo como feedback cuando haya IA real).
-5. **⚙️ Perfil del gato** → nombre y personalidad (Sassy/Dramático, Needy/Tierno, Normal). Se guarda en `localStorage`.
+   - **Humano** (derecha): la transcripción — *"Hola Michi, ¿cómo estás?"*
+   - **Gato** (izquierda):
+     - cómo sonó el maullido: *"Miaaaau"*, *"Mrrp! 🎶"*, *"Grrrr... ¡Ffffff!"*
+     - un emoji de gato grande con la emoción: 😽 saludando, 😻 cariñoso, 😾 enojado, 🙀 hambriento...
+     - a veces, un texto corto "escrito por el gato": *te quiero ❤️😘*, *tengo hambre ☹️😩*, *mmmm grrr 😠*
+     - lo que midió la IA: duración, intensidad y si el tono sube o baja, más la señal real que lo explica
+     - la emoción detectada con su confianza: `🤖 Enojado · 82%`
+4. **✏️ Edit mood** → el humano ajusta la emoción, **sólo dentro de la misma familia** que detectó la IA:
+   - Positivas: Saludando, Contento, Cariñoso, Juguetón
+   - Negativas: Hambriento, Triste, Frustrado, Enojado
+
+   De "Enojado" se puede pasar a "Frustrado" o "Triste", pero nunca a "Cariñoso". El sonido no cambia
+   (es lo que el gato dijo); cambia la interpretación. Se conserva `aiMood` para usar las correcciones
+   como feedback cuando haya IA real.
+5. **⚙️ Perfil del gato** → nombre y personalidad (Sassy/Dramático, Needy/Tierno, Normal), que cambia
+   el tono de los textos. Se guarda en `localStorage`.
 
 Si no hay micrófono o se niega el permiso, aparece "Probar con audio simulado".
 
@@ -35,26 +48,29 @@ Si no hay micrófono o se niega el permiso, aparece "Probar con audio simulado".
 
 ```
 src/
-├── App.jsx                    # Orquesta estados: fase de grabación, chat, typing, modal
-├── hooks/useAudioRecorder.js  # MediaRecorder + AnalyserNode (onda), temporizador, errores
-├── services/translator.js     # 👉 Punto de integración con la IA (hoy: mock)
+├── App.tsx                    # Orquesta estados: fase de grabación, chat, typing, modal
+├── types.ts                   # Tipos compartidos (Message, Mood, Acoustics...)
+├── hooks/useAudioRecorder.ts  # MediaRecorder + AnalyserNode (onda), temporizador, errores
+├── services/translator.ts     # 👉 Punto de integración con la IA (hoy: mock)
 ├── data/
-│   ├── catProfile.js          # Moods, personalidades, avatares DiceBear
-│   └── catLines.js            # Frases por personalidad × mood + señal real
+│   ├── moods.ts               # Emociones, emojis, familias y allowedCorrections()
+│   ├── catVoice.ts            # Sonidos por emoción (+ acústica y señal) y textos por personalidad
+│   └── catProfile.ts          # Personalidades, perfil por defecto, avatares DiceBear
 └── components/
-    ├── Avatar.jsx             # DiceBear con fallback a emoji offline
-    ├── ChatMessage.jsx        # Burbujas humano/gato/separador + Edit mood
-    ├── TypingIndicator.jsx
-    ├── RecorderBar.jsx        # Barra inferior según la fase
-    ├── Waveform.jsx           # Onda animada en <canvas>
-    └── SettingsModal.jsx      # Bottom sheet del perfil
+    ├── Avatar.tsx             # DiceBear con fallback a emoji offline
+    ├── ChatMessage.tsx        # Burbujas humano/gato/separador + Edit mood
+    ├── TypingIndicator.tsx
+    ├── RecorderBar.tsx        # Barra inferior según la fase
+    ├── Waveform.tsx           # Onda animada en <canvas>
+    └── SettingsModal.tsx      # Bottom sheet del perfil
 ```
 
 ## Conectar la IA real
 
-Reemplaza el cuerpo de `translateConversation(audioBlob, profile)` en `src/services/translator.js`
-manteniendo el contrato: debe devolver `Promise<Message[]>` con
-`{ id, sender: 'human' | 'cat', text, mood?, signal? }`.
+Reemplaza el cuerpo de `translateConversation(audioBlob, profile)` en `src/services/translator.ts`
+manteniendo el contrato `Promise<ScriptMessage[]>` (ver `src/types.ts`). Por cada maullido la IA
+debería devolver `sound`, `acoustics`, `mood`, `confidence` y `signal`; `catText` puede generarlo
+la IA o seguir saliendo de `CAT_TEXTS`.
 
 ⚠️ No pongas la API key en el frontend: envía el audio a un backend/función serverless
 que llame a la IA.

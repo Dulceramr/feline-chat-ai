@@ -1,10 +1,16 @@
 import { useState } from 'react'
 import { AVATARS } from '../data/catProfile'
+import type { Sender } from '../types'
 
-const FALLBACK = { cat: '🐱', human: '🙋' }
+const FALLBACK: Record<Sender, string> = { cat: '🐱', human: '🙋' }
 
 /** Avatar de DiceBear con un emoji de respaldo si la imagen no carga (p. ej. sin conexión). */
-export default function Avatar({ sender, className = 'size-8' }) {
+interface AvatarProps {
+  sender: Sender
+  className?: string
+}
+
+export default function Avatar({ sender, className = 'size-8' }: AvatarProps) {
   const [failed, setFailed] = useState(false)
   const label = sender === 'cat' ? 'Avatar del gato' : 'Tu avatar'
 

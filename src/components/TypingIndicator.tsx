@@ -1,6 +1,7 @@
 import Avatar from './Avatar'
+import type { Sender } from '../types'
 
-export default function TypingIndicator({ sender }) {
+export default function TypingIndicator({ sender }: { sender: Sender }) {
   const isCat = sender === 'cat'
 
   return (

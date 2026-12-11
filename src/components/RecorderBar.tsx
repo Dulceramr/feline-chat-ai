@@ -1,10 +1,11 @@
 import Waveform from './Waveform'
 import { MicIcon, StopIcon } from './Icons'
+import type { AppError, Phase } from '../types'
 
-const formatDuration = (seconds) =>
+const formatDuration = (seconds: number) =>
   `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
 
-const ERROR_TEXT = {
+const ERROR_TEXT: Record<AppError, string> = {
   denied: 'Necesito permiso para usar el micrófono. Actívalo en los ajustes del navegador.',
   unavailable: 'No encontré un micrófono disponible.',
   unsupported: 'Este navegador no permite grabar audio.',
@@ -18,7 +19,17 @@ const ERROR_TEXT = {
  *  analyzing → "Analizando audio con IA..."
  *  playing   → la conversación se está mostrando
  */
-export default function RecorderBar({ phase, elapsed, analyser, error, onStart, onStop, onDemo }) {
+interface RecorderBarProps {
+  phase: Phase
+  elapsed: number
+  analyser: AnalyserNode | null
+  error: AppError | null
+  onStart: () => void
+  onStop: () => void
+  onDemo: () => void
+}
+
+export default function RecorderBar({ phase, elapsed, analyser, error, onStart, onStop, onDemo }: RecorderBarProps) {
   return (
     <footer className="border-t border-stone-200 bg-white/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur">
       {phase === 'recording' && (
@@ -61,7 +72,7 @@ export default function RecorderBar({ phase, elapsed, analyser, error, onStart, 
         <div className="animate-fade-in">
           {error && (
             <div className="mb-2 rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">
-              <p>{ERROR_TEXT[error] ?? ERROR_TEXT.translation}</p>
+              <p>{ERROR_TEXT[error]}</p>
               {error !== 'translation' && (
                 <button type="button" onClick={onDemo} className="mt-1 font-semibold underline">
                   Probar con audio simulado

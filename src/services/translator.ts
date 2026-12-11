@@ -1,0 +1,96 @@
+// Servicio de "traducción".
+//
+// MVP: simula que una IA procesó el audio completo y devolvió el guion de la
+// conversación. Para conectar la IA real, reemplaza el cuerpo de
+// `translateConversation` manteniendo el contrato:
+//
+//   translateConversation(audioBlob, profile) => Promise<ScriptMessage[]>
+//
+// La IA real debería, por cada turno:
+//   - humano → transcribir el texto.
+//   - gato   → medir duración/intensidad/tono (`acoustics`), escribir cómo sonó
+//              (`sound`), clasificar `mood` con una `confidence` y explicar la `signal`.
+//   El `catText` lo puede generar la IA o seguir saliendo de `CAT_TEXTS`.
+
+import type { CatMessage, CatProfile, Mood, ScriptMessage } from '../types'
+import { pickCatSound, pickCatText } from '../data/catVoice'
+
+type ScenarioTurn = { sender: 'human'; text: string } | { sender: 'cat'; mood: Mood }
+
+const SCENARIOS: ScenarioTurn[][] = [
+  [
+    { sender: 'human', text: 'Hola {name}, ¿cómo estás?' },
+    { sender: 'cat', mood: 'greeting' },
+    { sender: 'human', text: '¿Qué pasa? ¿Por qué me sigues a la cocina?' },
+    { sender: 'cat', mood: 'hungry' },
+    { sender: 'human', text: 'Ya va, déjame hacer el café primero.' },
+    { sender: 'cat', mood: 'frustrated' },
+  ],
+  [
+    { sender: 'human', text: '¡{name}! Mira lo que te compré, un ratoncito nuevo.' },
+    { sender: 'cat', mood: 'playful' },
+    { sender: 'human', text: 'Ok, ya me cansé. Hora de dormir.' },
+    { sender: 'cat', mood: 'sad' },
+    { sender: 'human', text: 'Ven aquí, bebé, ven a la cama conmigo.' },
+    { sender: 'cat', mood: 'affectionate' },
+  ],
+  [
+    { sender: 'human', text: 'Ya llegué a casa. ¿Me extrañaste, {name}?' },
+    { sender: 'cat', mood: 'affectionate' },
+    { sender: 'human', text: 'Perdón, tuve que mover tu caja para limpiar.' },
+    { sender: 'cat', mood: 'angry' },
+    { sender: 'human', text: '¿Te sirvo tu cena para hacer las paces?' },
+    { sender: 'cat', mood: 'happy' },
+  ],
+]
+
+const ANALYSIS_DELAY_MS = 2200
+/** Probabilidad de que un maullido venga con texto "escrito por el gato". */
+const CAT_TEXT_PROBABILITY = 0.55
+
+let idCounter = 0
+const nextId = () => `msg-${Date.now()}-${idCounter++}`
+
+const randomBetween = (min: number, max: number) => min + Math.random() * (max - min)
+
+function buildCatMessage(mood: Mood, profile: CatProfile, withText: boolean): CatMessage {
+  const { sound, acoustics, signal } = pickCatSound(mood)
+  return {
+    id: nextId(),
+    sender: 'cat',
+    sound,
+    // Pequeña variación para que no siempre midan lo mismo.
+    acoustics: { ...acoustics, durationSec: Math.round(acoustics.durationSec * randomBetween(0.85, 1.15) * 10) / 10 },
+    signal,
+    mood,
+    aiMood: mood,
+    confidence: Math.round(randomBetween(0.62, 0.95) * 100) / 100,
+    catText: withText ? pickCatText(profile.personality, mood) : null,
+    corrected: false,
+  }
+}
+
+export async function translateConversation(
+  audioBlob: Blob | null,
+  profile: CatProfile,
+): Promise<ScriptMessage[]> {
+  void audioBlob // TODO: enviar el audio a la API de IA (desde un backend, nunca con la key en el frontend).
+
+  await new Promise((resolve) => setTimeout(resolve, ANALYSIS_DELAY_MS))
+
+  const scenario = SCENARIOS[Math.floor(Math.random() * SCENARIOS.length)]!
+  const messages: ScriptMessage[] = scenario.map((turn) =>
+    turn.sender === 'human'
+      ? { id: nextId(), sender: 'human', text: turn.text.replaceAll('{name}', profile.name) }
+      : buildCatMessage(turn.mood, profile, Math.random() < CAT_TEXT_PROBABILITY),
+  )
+
+  // Garantiza que al menos un maullido traiga texto.
+  const catMessages = messages.filter((m): m is CatMessage => m.sender === 'cat')
+  if (catMessages.length > 0 && catMessages.every((m) => m.catText === null)) {
+    const last = catMessages[catMessages.length - 1]!
+    last.catText = pickCatText(profile.personality, last.mood)
+  }
+
+  return messages
+}

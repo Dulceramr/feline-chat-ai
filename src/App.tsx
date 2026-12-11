@@ -7,42 +7,56 @@ import TypingIndicator from './components/TypingIndicator'
 import { SettingsIcon, TrashIcon } from './components/Icons'
 import { useAudioRecorder } from './hooks/useAudioRecorder'
 import { translateConversation } from './services/translator'
-import { pickCatLine } from './data/catLines'
-import { DEFAULT_PROFILE, PERSONALITIES } from './data/catProfile'
+import { pickCatText } from './data/catVoice'
+import { allowedCorrections } from './data/moods'
+import { DEFAULT_PROFILE, PERSONALITIES, isPersonality } from './data/catProfile'
+import type { CatProfile, Message, Mood, Phase, ScriptMessage, Sender } from './types'
 
 const PROFILE_KEY = 'feline-chat:profile'
 
-const loadProfile = () => {
+/** Lee el perfil guardado, validando lo que venga de localStorage. */
+function loadProfile(): CatProfile {
   try {
-    return { ...DEFAULT_PROFILE, ...JSON.parse(localStorage.getItem(PROFILE_KEY)) }
+    const saved: unknown = JSON.parse(localStorage.getItem(PROFILE_KEY) ?? 'null')
+    if (saved && typeof saved === 'object') {
+      const { name, personality } = saved as Record<string, unknown>
+      return {
+        name: typeof name === 'string' && name.trim() ? name : DEFAULT_PROFILE.name,
+        personality: isPersonality(personality) ? personality : DEFAULT_PROFILE.personality,
+      }
+    }
   } catch {
-    return DEFAULT_PROFILE
+    // JSON inválido: usamos el perfil por defecto.
   }
+  return DEFAULT_PROFILE
 }
 
-const formatTime = (date) => date.toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' })
+const formatTime = (date: Date) => date.toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' })
+
+const visibleLength = (message: ScriptMessage) =>
+  message.sender === 'human' ? message.text.length : message.sound.length + (message.catText?.length ?? 0)
 
 // Tiempo de "Escribiendo..." proporcional al largo del mensaje (entre 0.9s y 2.4s).
-const typingDuration = (text) => Math.min(2400, 900 + text.length * 22)
+const typingDuration = (message: ScriptMessage) => Math.min(2400, 900 + visibleLength(message) * 22)
 const PAUSE_BETWEEN_MESSAGES_MS = 400
 
 export default function App() {
   // --- Perfil del gato ---------------------------------------------------
-  const [profile, setProfile] = useState(loadProfile)
+  const [profile, setProfile] = useState<CatProfile>(loadProfile)
   const [isSettingsOpen, setIsSettingsOpen] = useState(false)
 
   // --- Chat --------------------------------------------------------------
-  const [messages, setMessages] = useState([])
-  const [typing, setTyping] = useState(null) // null | 'human' | 'cat'
+  const [messages, setMessages] = useState<Message[]>([])
+  const [typing, setTyping] = useState<Sender | null>(null)
 
   // --- Grabación / flujo principal ----------------------------------------
   // 'idle' → 'recording' → 'analyzing' → 'playing' → 'idle'
-  const [phase, setPhase] = useState('idle')
+  const [phase, setPhase] = useState<Phase>('idle')
   const [translationError, setTranslationError] = useState(false)
   const recorder = useAudioRecorder()
 
-  const timeoutsRef = useRef([])
-  const chatEndRef = useRef(null)
+  const timeoutsRef = useRef<ReturnType<typeof setTimeout>[]>([])
+  const chatEndRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     localStorage.setItem(PROFILE_KEY, JSON.stringify(profile))
@@ -56,35 +70,36 @@ export default function App() {
   // Limpia los timers pendientes al desmontar.
   useEffect(() => () => timeoutsRef.current.forEach(clearTimeout), [])
 
-  const schedule = (fn, ms) => {
+  const schedule = (fn: () => void, ms: number) => {
     timeoutsRef.current.push(setTimeout(fn, ms))
   }
 
   /** Muestra los mensajes uno por uno, con "Escribiendo..." antes de cada uno. */
-  const playMessages = (queue) => {
-    if (queue.length === 0) {
+  const playMessages = (queue: ScriptMessage[]) => {
+    const [next, ...rest] = queue
+    if (!next) {
       setTyping(null)
       setPhase('idle')
       return
     }
-    const [next, ...rest] = queue
     setTyping(next.sender)
     schedule(() => {
       setTyping(null)
       setMessages((prev) => [...prev, { ...next, time: formatTime(new Date()) }])
       schedule(() => playMessages(rest), PAUSE_BETWEEN_MESSAGES_MS)
-    }, typingDuration(next.text))
+    }, typingDuration(next))
   }
 
-  const runTranslation = async (audioBlob, durationSec) => {
+  const runTranslation = async (audioBlob: Blob | null, durationSec: number | null) => {
     setPhase('analyzing')
     setTranslationError(false)
     try {
       const script = await translateConversation(audioBlob, profile)
       const now = new Date()
-      const label = durationSec != null
-        ? `🎙️ Grabación de ${durationSec}s · ${formatTime(now)}`
-        : `🧪 Audio simulado · ${formatTime(now)}`
+      const label =
+        durationSec !== null
+          ? `🎙️ Grabación de ${durationSec}s · ${formatTime(now)}`
+          : `🧪 Audio simulado · ${formatTime(now)}`
       setMessages((prev) => [...prev, { id: `divider-${now.getTime()}`, sender: 'system', text: label }])
       setPhase('playing')
       playMessages(script)
@@ -105,34 +120,36 @@ export default function App() {
   const handleStop = async () => {
     const duration = recorder.elapsed
     const blob = await recorder.stop()
-    runTranslation(blob, duration)
+    void runTranslation(blob, duration)
   }
 
   // Sin micrófono (permiso denegado, escritorio sin mic, etc.).
   const handleDemo = () => {
     recorder.clearError()
-    runTranslation(null, null)
+    void runTranslation(null, null)
   }
 
-  /** Human-in-the-loop: el humano corrige el estado de ánimo del gato. */
-  const handleMoodChange = (id, mood) => {
+  /**
+   * Human-in-the-loop: el humano ajusta la emoción, pero sólo dentro de la
+   * familia que detectó la IA. El sonido no cambia (es lo que el gato dijo);
+   * cambia la interpretación y, si había, el texto del gato.
+   */
+  const handleMoodChange = (id: string, mood: Mood) => {
     setMessages((prev) =>
       prev.map((msg) => {
-        if (msg.id !== id || msg.mood === mood) return msg
-        const line = pickCatLine(profile.personality, mood, profile.name, [msg.text])
+        if (msg.sender !== 'cat' || msg.id !== id || msg.mood === mood) return msg
+        if (!allowedCorrections(msg.aiMood).includes(mood)) return msg
         return {
           ...msg,
-          ...line,
           mood,
-          corrected: true,
-          // Guardamos lo que "dijo la IA" para usarlo como feedback más adelante.
-          aiMood: msg.aiMood ?? msg.mood,
+          corrected: mood !== msg.aiMood,
+          catText: msg.catText === null ? null : pickCatText(profile.personality, mood, msg.catText),
         }
       }),
     )
   }
 
-  const handleSaveProfile = (next) => {
+  const handleSaveProfile = (next: CatProfile) => {
     setProfile(next)
     setIsSettingsOpen(false)
   }
@@ -140,15 +157,19 @@ export default function App() {
   const closeSettings = useCallback(() => setIsSettingsOpen(false), [])
 
   const handleClear = () => {
-    if (messages.length && window.confirm('¿Borrar toda la conversación?')) setMessages([])
+    if (messages.length > 0 && window.confirm('¿Borrar toda la conversación?')) setMessages([])
   }
 
   const isBusy = phase !== 'idle'
+  const personality = PERSONALITIES[profile.personality]
   const statusText =
-    phase === 'recording' ? 'escuchando...' :
-    phase === 'analyzing' ? 'analizando...' :
-    typing === 'cat' ? 'escribiendo...' :
-    `${PERSONALITIES[profile.personality].emoji} ${PERSONALITIES[profile.personality].label}`
+    phase === 'recording'
+      ? 'escuchando...'
+      : phase === 'analyzing'
+        ? 'analizando maullidos...'
+        : typing === 'cat'
+          ? 'maullando...'
+          : `${personality.emoji} ${personality.label}`
 
   return (
     <div className="flex h-dvh justify-center">
@@ -185,18 +206,19 @@ export default function App() {
         <main className="chat-wallpaper flex-1 overflow-y-auto overscroll-contain px-3 py-4">
           {messages.length === 0 && !typing ? (
             <div className="flex h-full flex-col items-center justify-center px-6 text-center">
-              <div className="mb-3 text-6xl">🐱💬</div>
+              <div className="mb-3 text-6xl">😽💬</div>
               <h2 className="text-lg font-bold text-stone-800">Conversa con {profile.name}</h2>
               <p className="mt-1 text-sm text-stone-500">
-                Pulsa <b>Start Recording</b>, habla con tu gato y deja que maúlle. Al terminar,
-                pulsa <b>Stop &amp; Translate</b> y verás la conversación interpretada.
+                Pulsa <b>Start Recording</b>, dile algo a tu gato y deja que maúlle. Al terminar,
+                pulsa <b>Stop &amp; Translate</b>: la IA analiza duración, intensidad y tono de cada
+                maullido.
               </p>
               <p className="mt-4 text-xs text-stone-400">
                 Es una interpretación lúdica basada en señales reales, no una traducción literal.
               </p>
             </div>
           ) : (
-            <div className="space-y-3">
+            <div className="space-y-4">
               {messages.map((message) => (
                 <ChatMessage
                   key={message.id}
@@ -216,8 +238,8 @@ export default function App() {
           elapsed={recorder.elapsed}
           analyser={recorder.analyser}
           error={recorder.error ?? (translationError ? 'translation' : null)}
-          onStart={handleStart}
-          onStop={handleStop}
+          onStart={() => void handleStart()}
+          onStop={() => void handleStop()}
           onDemo={handleDemo}
         />
 
