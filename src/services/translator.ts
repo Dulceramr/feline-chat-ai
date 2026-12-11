@@ -14,6 +14,7 @@
 
 import type { CatMessage, CatProfile, Mood, ScriptMessage } from '../types'
 import { pickCatSound, pickCatText } from '../data/catVoice'
+import { isHealthMood } from '../data/moods'
 
 type ScenarioTurn = { sender: 'human'; text: string } | { sender: 'cat'; mood: Mood }
 
@@ -29,18 +30,32 @@ const SCENARIOS: ScenarioTurn[][] = [
   [
     { sender: 'human', text: '¡{name}! Mira lo que te compré, un ratoncito nuevo.' },
     { sender: 'cat', mood: 'playful' },
-    { sender: 'human', text: 'Ok, ya me cansé. Hora de dormir.' },
-    { sender: 'cat', mood: 'sad' },
+    { sender: 'human', text: '¿Qué miras por la ventana?' },
+    { sender: 'cat', mood: 'hunter' },
     { sender: 'human', text: 'Ven aquí, bebé, ven a la cama conmigo.' },
     { sender: 'cat', mood: 'affectionate' },
   ],
   [
     { sender: 'human', text: 'Ya llegué a casa. ¿Me extrañaste, {name}?' },
-    { sender: 'cat', mood: 'affectionate' },
+    { sender: 'cat', mood: 'lonely' },
     { sender: 'human', text: 'Perdón, tuve que mover tu caja para limpiar.' },
-    { sender: 'cat', mood: 'angry' },
+    { sender: 'cat', mood: 'annoyed' },
     { sender: 'human', text: '¿Te sirvo tu cena para hacer las paces?' },
-    { sender: 'cat', mood: 'happy' },
+    { sender: 'cat', mood: 'relaxed' },
+  ],
+  [
+    { sender: 'human', text: '{name}, tranquilo, es solo la aspiradora.' },
+    { sender: 'cat', mood: 'scared' },
+    { sender: 'human', text: 'Ya la apagué. ¿Quieres salir de debajo de la cama?' },
+    { sender: 'cat', mood: 'curious' },
+    { sender: 'human', text: '¿Qué haces en la puerta del balcón?' },
+    { sender: 'cat', mood: 'door' },
+  ],
+  [
+    { sender: 'human', text: '{name}, ¿qué te pasa? Son las 3 de la mañana.' },
+    { sender: 'cat', mood: 'discomfort' },
+    { sender: 'human', text: 'Ven, te dejo agua fresca y me quedo contigo.' },
+    { sender: 'cat', mood: 'affectionate' },
   ],
 ]
 
@@ -87,9 +102,9 @@ export async function translateConversation(
 
   // Garantiza que al menos un maullido traiga texto.
   const catMessages = messages.filter((m): m is CatMessage => m.sender === 'cat')
-  if (catMessages.length > 0 && catMessages.every((m) => m.catText === null)) {
-    const last = catMessages[catMessages.length - 1]!
-    last.catText = pickCatText(profile.personality, last.mood)
+  if (catMessages.every((m) => m.catText === null)) {
+    const target = catMessages.findLast((m) => !isHealthMood(m.mood))
+    if (target) target.catText = pickCatText(profile.personality, target.mood)
   }
 
   return messages

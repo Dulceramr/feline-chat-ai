@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import Avatar from './components/Avatar'
 import ChatMessage from './components/ChatMessage'
 import RecorderBar from './components/RecorderBar'
+import MoodInfoSheet from './components/MoodInfoSheet'
 import SettingsModal from './components/SettingsModal'
 import TypingIndicator from './components/TypingIndicator'
 import { SettingsIcon, TrashIcon } from './components/Icons'
@@ -10,7 +11,7 @@ import { translateConversation } from './services/translator'
 import { pickCatText } from './data/catVoice'
 import { allowedCorrections } from './data/moods'
 import { DEFAULT_PROFILE, PERSONALITIES, isPersonality } from './data/catProfile'
-import type { CatProfile, Message, Mood, Phase, ScriptMessage, Sender } from './types'
+import type { CatMessage, CatProfile, Message, Mood, Phase, ScriptMessage, Sender } from './types'
 
 const PROFILE_KEY = 'feline-chat:profile'
 
@@ -48,6 +49,7 @@ export default function App() {
   // --- Chat --------------------------------------------------------------
   const [messages, setMessages] = useState<Message[]>([])
   const [typing, setTyping] = useState<Sender | null>(null)
+  const [infoMessageId, setInfoMessageId] = useState<string | null>(null)
 
   // --- Grabación / flujo principal ----------------------------------------
   // 'idle' → 'recording' → 'analyzing' → 'playing' → 'idle'
@@ -143,6 +145,7 @@ export default function App() {
           ...msg,
           mood,
           corrected: mood !== msg.aiMood,
+          // Si ya tenía texto, lo cambiamos al de la nueva emoción (null para salud).
           catText: msg.catText === null ? null : pickCatText(profile.personality, mood, msg.catText),
         }
       }),
@@ -155,6 +158,11 @@ export default function App() {
   }
 
   const closeSettings = useCallback(() => setIsSettingsOpen(false), [])
+  const closeInfo = useCallback(() => setInfoMessageId(null), [])
+
+  const infoMessage = messages.find(
+    (msg): msg is CatMessage => msg.sender === 'cat' && msg.id === infoMessageId,
+  )
 
   const handleClear = () => {
     if (messages.length > 0 && window.confirm('¿Borrar toda la conversación?')) setMessages([])
@@ -225,6 +233,7 @@ export default function App() {
                   message={message}
                   catName={profile.name}
                   onMoodChange={handleMoodChange}
+                  onShowInfo={setInfoMessageId}
                 />
               ))}
               {typing && <TypingIndicator sender={typing} />}
@@ -242,6 +251,8 @@ export default function App() {
           onStop={() => void handleStop()}
           onDemo={handleDemo}
         />
+
+        {infoMessage && <MoodInfoSheet message={infoMessage} onClose={closeInfo} />}
 
         {isSettingsOpen && (
           <SettingsModal profile={profile} onSave={handleSaveProfile} onClose={closeSettings} />

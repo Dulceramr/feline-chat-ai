@@ -26,21 +26,40 @@ npm run lint
 2. **Stop & Translate** → "Analizando audio con IA..." (simulado en el MVP).
 3. La conversación aparece mensaje por mensaje con indicador de "Escribiendo...":
    - **Humano** (derecha): la transcripción — *"Hola Michi, ¿cómo estás?"*
-   - **Gato** (izquierda):
-     - cómo sonó el maullido: *"Miaaaau"*, *"Mrrp! 🎶"*, *"Grrrr... ¡Ffffff!"*
-     - un emoji de gato grande con la emoción: 😽 saludando, 😻 cariñoso, 😾 enojado, 🙀 hambriento...
+   - **Gato** (izquierda), simple a la vista:
+     - un emoji de gato grande con la emoción: 😽 saludando, 😻 cariñoso, 🙀 hambriento, 😾 amenazando...
+     - cómo sonó el maullido: *"Miaaaau"*, *"Mrrp! 🎶"*, *"Grrrr... ¡MRAOOOW!"*
      - a veces, un texto corto "escrito por el gato": *te quiero ❤️😘*, *tengo hambre ☹️😩*, *mmmm grrr 😠*
-     - lo que midió la IA: duración, intensidad y si el tono sube o baja, más la señal real que lo explica
-     - la emoción detectada con su confianza: `🤖 Enojado · 82%`
-4. **✏️ Edit mood** → el humano ajusta la emoción, **sólo dentro de la misma familia** que detectó la IA:
-   - Positivas: Saludando, Contento, Cariñoso, Juguetón
-   - Negativas: Hambriento, Triste, Frustrado, Enojado
-
-   De "Enojado" se puede pasar a "Frustrado" o "Triste", pero nunca a "Cariñoso". El sonido no cambia
-   (es lo que el gato dijo); cambia la interpretación. Se conserva `aiMood` para usar las correcciones
-   como feedback cuando haya IA real.
+     - la etiqueta de la emoción: `🤖 Hambriento`
+   - **ⓘ** abre el detalle: lo que midió la IA (duración, intensidad, tono) explicado en lenguaje
+     sencillo, la señal real en la que se basa, la confianza y la familia emocional.
+4. **✏️ Edit mood** → el humano ajusta la emoción. El menú sólo ofrece la familia que detectó la IA
+   y sus **familias vecinas** (ver abajo). El sonido no cambia (es lo que el gato dijo); cambia la
+   interpretación. Se conserva `aiMood` para usar las correcciones como feedback con IA real.
 5. **⚙️ Perfil del gato** → nombre y personalidad (Sassy/Dramático, Needy/Tierno, Normal), que cambia
    el tono de los textos. Se guarda en `localStorage`.
+
+## Modelo emocional
+
+Basado en la clasificación de vocalizaciones felinas (Moelk 1944; Brown et al. 1978), la melodía del
+maullido (Schötz et al., Lund University: tono ascendente → contextos positivos, descendente → estrés),
+el "ronroneo de petición" (McComb et al. 2009) y el modelo de emoción animal en dos ejes
+(positivo/negativo × tranquilo/agitado; Mendl et al. 2010).
+
+| Familia | Estados | Se puede corregir hacia |
+|---|---|---|
+| 😽 Social | Saludando, Cariñoso, Relajado | Juego y caza |
+| 😼 Juego y caza | Juguetón, Modo cazador, Curioso | Social |
+| 🙀 Peticiones | Hambriento, Quiere atención, Quiere salir o entrar | Malestar |
+| 😿 Malestar | Estresado, Frustrado, Se siente solo | Peticiones, Defensivo, Salud |
+| 😾 Defensivo | Molesto, Asustado, Amenazando | Malestar |
+| 🩺 Atención a la salud | Posible molestia | Malestar |
+
+Nunca se puede saltar de una familia positiva a Defensivo (p. ej. de "Amenazando" a "Cariñoso").
+
+**Salud, con precaución:** el aviso 🩺 siempre está visible (no se esconde detrás de ⓘ), sugiere
+consultar al veterinario si el sonido es nuevo o se repite, aclara que la app no diagnostica, y en esa
+familia el gato no "escribe" textos en broma.
 
 Si no hay micrófono o se niega el permiso, aparece "Probar con audio simulado".
 
@@ -53,12 +72,15 @@ src/
 ├── hooks/useAudioRecorder.ts  # MediaRecorder + AnalyserNode (onda), temporizador, errores
 ├── services/translator.ts     # 👉 Punto de integración con la IA (hoy: mock)
 ├── data/
-│   ├── moods.ts               # Emociones, emojis, familias y allowedCorrections()
+│   ├── moods.ts               # Emociones, familias, vecinas y correctionGroups()
 │   ├── catVoice.ts            # Sonidos por emoción (+ acústica y señal) y textos por personalidad
 │   └── catProfile.ts          # Personalidades, perfil por defecto, avatares DiceBear
 └── components/
     ├── Avatar.tsx             # DiceBear con fallback a emoji offline
-    ├── ChatMessage.tsx        # Burbujas humano/gato/separador + Edit mood
+    ├── ChatMessage.tsx        # Burbujas humano/gato/separador + Edit mood + ⓘ
+    ├── MoodInfoSheet.tsx      # Detalle "¿Por qué?" de cada interpretación
+    ├── HealthNotice.tsx       # Aviso de salud prudente
+    ├── BottomSheet.tsx        # Hoja inferior reutilizable
     ├── TypingIndicator.tsx
     ├── RecorderBar.tsx        # Barra inferior según la fase
     ├── Waveform.tsx           # Onda animada en <canvas>

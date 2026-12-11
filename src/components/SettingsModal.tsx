@@ -1,27 +1,19 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { PERSONALITIES } from '../data/catProfile'
 import type { CatProfile, Personality } from '../types'
-import { CloseIcon } from './Icons'
+import BottomSheet from './BottomSheet'
 
-/** Hoja inferior (bottom sheet) para editar el perfil del gato. */
-// Se monta sólo cuando está abierto, así el borrador siempre parte del perfil guardado.
 interface SettingsModalProps {
   profile: CatProfile
   onSave: (profile: CatProfile) => void
   onClose: () => void
 }
 
+const PERSONALITY_KEYS = Object.keys(PERSONALITIES) as Personality[]
+
+// Se monta sólo cuando está abierto, así el borrador siempre parte del perfil guardado.
 export default function SettingsModal({ profile, onSave, onClose }: SettingsModalProps) {
   const [draft, setDraft] = useState(profile)
-
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
-
   const name = draft.name.trim()
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -31,32 +23,8 @@ export default function SettingsModal({ profile, onSave, onClose }: SettingsModa
   }
 
   return (
-    <div className="absolute inset-0 z-20 flex items-end" role="dialog" aria-modal="true" aria-labelledby="settings-title">
-      <button
-        type="button"
-        aria-label="Cerrar"
-        onClick={onClose}
-        className="absolute inset-0 animate-fade-in bg-stone-900/40"
-      />
-      <form
-        onSubmit={handleSubmit}
-        className="relative w-full animate-slide-up rounded-t-3xl bg-white px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl"
-      >
-        <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-stone-200" />
-        <div className="mb-4 flex items-center justify-between">
-          <h2 id="settings-title" className="text-lg font-bold text-stone-900">
-            Perfil del gato
-          </h2>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Cerrar"
-            className="rounded-full p-1.5 text-stone-500 active:bg-stone-100"
-          >
-            <CloseIcon className="size-5" />
-          </button>
-        </div>
-
+    <BottomSheet title="Perfil del gato" onClose={onClose}>
+      <form onSubmit={handleSubmit}>
         <label className="mb-1.5 block text-sm font-medium text-stone-700" htmlFor="cat-name">
           Nombre
         </label>
@@ -67,13 +35,14 @@ export default function SettingsModal({ profile, onSave, onClose }: SettingsModa
           maxLength={20}
           onChange={(event) => setDraft((d) => ({ ...d, name: event.target.value }))}
           placeholder="Michi"
-          className="mb-5 w-full rounded-xl border border-stone-300 px-3.5 py-2.5 text-base focus:border-orange-400 focus:outline-none focus:ring-2 focus:ring-orange-200"
+          className="mb-5 w-full rounded-xl border border-stone-300 px-3.5 py-2.5 text-base focus:border-orange-400 focus:ring-2 focus:ring-orange-200 focus:outline-none"
         />
 
         <fieldset>
           <legend className="mb-1.5 text-sm font-medium text-stone-700">Personalidad</legend>
           <div className="space-y-2">
-            {(Object.entries(PERSONALITIES) as [Personality, (typeof PERSONALITIES)[Personality]][]).map(([key, p]) => {
+            {PERSONALITY_KEYS.map((key) => {
+              const p = PERSONALITIES[key]
               const selected = draft.personality === key
               return (
                 <label
@@ -114,6 +83,6 @@ export default function SettingsModal({ profile, onSave, onClose }: SettingsModa
           Guardar
         </button>
       </form>
-    </div>
+    </BottomSheet>
   )
 }

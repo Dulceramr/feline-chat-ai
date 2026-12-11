@@ -1,17 +1,35 @@
 // Tipos compartidos de la app.
 
 export type Mood =
+  // Social
   | 'greeting'
-  | 'happy'
   | 'affectionate'
+  | 'relaxed'
+  // Juego y caza
   | 'playful'
+  | 'hunter'
+  | 'curious'
+  // Peticiones
   | 'hungry'
-  | 'sad'
+  | 'attention'
+  | 'door'
+  // Malestar
+  | 'stressed'
   | 'frustrated'
-  | 'angry'
+  | 'lonely'
+  // Defensivo
+  | 'annoyed'
+  | 'scared'
+  | 'threatening'
+  // Salud
+  | 'discomfort'
 
-/** Familias emocionales: la corrección humana sólo se permite dentro de la misma familia. */
-export type MoodFamily = 'positive' | 'negative'
+/**
+ * Familias emocionales (eje positivo/negativo × tranquilo/agitado, más la
+ * función del sonido). La corrección humana se permite dentro de la misma
+ * familia o en una vecina.
+ */
+export type MoodFamily = 'social' | 'play' | 'needs' | 'distress' | 'defensive' | 'health'
 
 export type Personality = 'sassy' | 'needy' | 'normal'
 
