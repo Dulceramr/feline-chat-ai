@@ -1,7 +1,9 @@
 import { FAMILIES, MOODS, confidenceLabel } from '../data/moods'
 import type { CatMessage, Intensity, PitchContour } from '../types'
 import BottomSheet from './BottomSheet'
+import CatFace from './CatFace'
 import HealthNotice from './HealthNotice'
+import { BODY_SIGNALS, hasHealthSignal } from '../data/bodySignals'
 
 const INTENSITY: Record<Intensity, { label: string; meaning: string }> = {
   low: { label: '🔈 Suave', meaning: 'Sonido bajito: suele ir con estados tranquilos.' },
@@ -40,10 +42,15 @@ export default function MoodInfoSheet({ message, onClose }: { message: CatMessag
       }
       onClose={onClose}
     >
-      {mood.family === 'health' && <HealthNotice className="mb-4" />}
+      {(mood.family === 'health' || hasHealthSignal(message.bodySignals)) && <HealthNotice className="mb-4" />}
 
-      <p className="mb-1 text-sm text-stone-500">Sonido</p>
-      <p className="mb-4 text-xl font-semibold text-stone-800 italic">“{message.sound}”</p>
+      <div className="mb-4 flex items-center gap-3">
+        <CatFace mood={message.mood} className="size-16 shrink-0" />
+        <div>
+          <p className="text-sm text-stone-500">Sonido</p>
+          <p className="text-xl font-semibold text-stone-800 italic">“{message.sound}”</p>
+        </div>
+      </div>
 
       <p className="text-sm font-semibold text-stone-800">🤖 Lo que escuchó la IA</p>
       <ul className="mb-3 divide-y divide-stone-100">
@@ -53,6 +60,17 @@ export default function MoodInfoSheet({ message, onClose }: { message: CatMessag
       </ul>
 
       <p className="mb-4 rounded-xl bg-stone-50 px-3 py-2.5 text-sm leading-snug text-stone-700">🔎 {message.signal}</p>
+
+      {message.bodySignals.length > 0 && (
+        <>
+          <p className="text-sm font-semibold text-stone-800">👀 Lo que tú viste</p>
+          <ul className="mb-4 divide-y divide-stone-100">
+            {message.bodySignals.map((signal) => (
+              <Row key={signal} label={`${BODY_SIGNALS[signal].emoji} ${BODY_SIGNALS[signal].label}`} meaning={BODY_SIGNALS[signal].hint} />
+            ))}
+          </ul>
+        </>
+      )}
 
       <dl className="mb-4 space-y-2 text-sm">
         <div className="flex justify-between gap-3">

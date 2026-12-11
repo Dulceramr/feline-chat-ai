@@ -8,7 +8,9 @@ import type {
   SystemMessage,
 } from '../types'
 import Avatar from './Avatar'
+import CatFace from './CatFace'
 import HealthNotice from './HealthNotice'
+import { BODY_PARTS, BODY_SIGNALS, hasHealthSignal } from '../data/bodySignals'
 
 function HumanMessage({ message }: { message: HumanMessageType }) {
   return (
@@ -27,9 +29,10 @@ interface CatMessageProps {
   catName: string
   onMoodChange: (id: string, mood: Mood) => void
   onShowInfo: (id: string) => void
+  onAddSignals: (id: string) => void
 }
 
-function CatMessage({ message, catName, onMoodChange, onShowInfo }: CatMessageProps) {
+function CatMessage({ message, catName, onMoodChange, onShowInfo, onAddSignals }: CatMessageProps) {
   const [isEditing, setIsEditing] = useState(false)
   const mood = MOODS[message.mood]
 
@@ -45,9 +48,9 @@ function CatMessage({ message, catName, onMoodChange, onShowInfo }: CatMessagePr
         <div className="max-w-[82%] rounded-2xl rounded-bl-md bg-white px-3.5 py-2.5 shadow-sm">
           {/* Emoji de emoción + cómo sonó el maullido */}
           <div className="flex items-center gap-3">
-            <span className="relative shrink-0 text-5xl leading-none" role="img" aria-label={mood.label}>
-              {mood.emoji}
-              <span className="absolute -right-2 -bottom-1 text-lg" aria-hidden="true">
+            <span className="relative shrink-0" role="img" aria-label={mood.label}>
+              <CatFace mood={message.mood} className="size-16" />
+              <span className="absolute -right-1.5 -bottom-1 text-lg" aria-hidden="true">
                 {mood.accent}
               </span>
             </span>
@@ -66,8 +69,18 @@ function CatMessage({ message, catName, onMoodChange, onShowInfo }: CatMessagePr
             </p>
           )}
 
+          {/* Lo que el humano vio (botón +) */}
+          {message.bodySignals.length > 0 && (
+            <p className="mt-2 text-[11px] leading-snug text-stone-500">
+              👀 Viste:{' '}
+              {message.bodySignals
+                .map((signal) => `${BODY_PARTS[BODY_SIGNALS[signal].part].emoji} ${BODY_SIGNALS[signal].label.toLowerCase()}`)
+                .join(' · ')}
+            </p>
+          )}
+
           {/* El aviso de salud nunca se esconde detrás de ⓘ */}
-          {mood.family === 'health' && <HealthNotice className="mt-2" />}
+          {(mood.family === 'health' || hasHealthSignal(message.bodySignals)) && <HealthNotice className="mt-2" />}
         </div>
       </div>
 
@@ -104,7 +117,7 @@ function CatMessage({ message, catName, onMoodChange, onShowInfo }: CatMessagePr
             </button>
           </div>
         ) : (
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-1.5">
             <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ring-1 ${mood.badge}`}>
               {message.corrected ? '✓ ' : '🤖 '}
               {mood.label}
@@ -115,6 +128,14 @@ function CatMessage({ message, catName, onMoodChange, onShowInfo }: CatMessagePr
               className="rounded-full px-2 py-0.5 text-xs text-stone-500 transition active:scale-95 active:bg-stone-200/70"
             >
               ✏️ Edit mood
+            </button>
+            <button
+              type="button"
+              onClick={() => onAddSignals(message.id)}
+              aria-label="Agregar lo que viste en su cuerpo"
+              className="flex size-6 items-center justify-center rounded-full text-base leading-none font-semibold text-orange-600 ring-1 ring-orange-300 transition active:scale-95 active:bg-orange-100"
+            >
+              +
             </button>
             <button
               type="button"
@@ -146,15 +167,16 @@ interface ChatMessageProps {
   catName: string
   onMoodChange: (id: string, mood: Mood) => void
   onShowInfo: (id: string) => void
+  onAddSignals: (id: string) => void
 }
 
-export default function ChatMessage({ message, catName, onMoodChange, onShowInfo }: ChatMessageProps) {
+export default function ChatMessage({ message, catName, onMoodChange, onShowInfo, onAddSignals }: ChatMessageProps) {
   switch (message.sender) {
     case 'system':
       return <SessionDivider message={message} />
     case 'human':
       return <HumanMessage message={message} />
     case 'cat':
-      return <CatMessage message={message} catName={catName} onMoodChange={onMoodChange} onShowInfo={onShowInfo} />
+      return <CatMessage message={message} catName={catName} onMoodChange={onMoodChange} onShowInfo={onShowInfo} onAddSignals={onAddSignals} />
   }
 }

@@ -27,10 +27,15 @@ npm run lint
 3. La conversación aparece mensaje por mensaje con indicador de "Escribiendo...":
    - **Humano** (derecha): la transcripción — *"Hola Michi, ¿cómo estás?"*
    - **Gato** (izquierda), simple a la vista:
-     - un emoji de gato grande con la emoción: 😽 saludando, 😻 cariñoso, 🙀 hambriento, 😾 amenazando...
+     - una cara de gato dibujada en SVG y animada, con señales reales para cada emoción (orejas,
+       pupilas, párpados, bigotes, boca) y un emoji pequeño de acento (🍗, 🚪, 💢...)
      - cómo sonó el maullido: *"Miaaaau"*, *"Mrrp! 🎶"*, *"Grrrr... ¡MRAOOOW!"*
      - a veces, un texto corto "escrito por el gato": *te quiero ❤️😘*, *tengo hambre ☹️😩*, *mmmm grrr 😠*
      - la etiqueta de la emoción: `🤖 Hambriento`
+   - **+** abre "¿Qué viste?": el humano marca lenguaje corporal (ojos, orejas, cola, cuerpo). La app
+     lo combina con el sonido: ✅ coincide, 💡 sugiere ajustar dentro del rango permitido, o 🤔 avisa
+     que no coincide (sin cambiar nada). Algunas señales (ojos entrecerrados, postura encorvada) muestran
+     el aviso de salud.
    - **ⓘ** abre el detalle: lo que midió la IA (duración, intensidad, tono) explicado en lenguaje
      sencillo, la señal real en la que se basa, la confianza y la familia emocional.
 4. **✏️ Edit mood** → el humano ajusta la emoción. El menú sólo ofrece la familia que detectó la IA
@@ -57,6 +62,10 @@ el "ronroneo de petición" (McComb et al. 2009) y el modelo de emoción animal e
 
 Nunca se puede saltar de una familia positiva a Defensivo (p. ej. de "Amenazando" a "Cariñoso").
 
+**Lenguaje corporal (+):** parpadeo lento (Humphrey et al. 2020), cola en alto (Cafazzo & Natoli 2009),
+orejas/pupilas/cola/postura en miedo y agresión, y ojos entrecerrados / postura encorvada como posibles
+indicadores de dolor (Feline Grimace Scale, Evangelista et al. 2019). Ver `src/data/bodySignals.ts`.
+
 **Salud, con precaución:** el aviso 🩺 siempre está visible (no se esconde detrás de ⓘ), sugiere
 consultar al veterinario si el sonido es nuevo o se repite, aclara que la app no diagnostica, y en esa
 familia el gato no "escribe" textos en broma.
@@ -73,9 +82,12 @@ src/
 ├── services/translator.ts     # 👉 Punto de integración con la IA (hoy: mock)
 ├── data/
 │   ├── moods.ts               # Emociones, familias, vecinas y correctionGroups()
+│   ├── bodySignals.ts         # Señales del cuerpo (+) y evaluateSignals()
 │   ├── catVoice.ts            # Sonidos por emoción (+ acústica y señal) y textos por personalidad
 │   └── catProfile.ts          # Personalidades, perfil por defecto, avatares DiceBear
 └── components/
+    ├── CatFace.tsx            # Cara de gato SVG animada (una por emoción)
+    ├── BodySignalsSheet.tsx   # Hoja "¿Qué viste?" del botón +
     ├── Avatar.tsx             # DiceBear con fallback a emoji offline
     ├── ChatMessage.tsx        # Burbujas humano/gato/separador + Edit mood + ⓘ
     ├── MoodInfoSheet.tsx      # Detalle "¿Por qué?" de cada interpretación

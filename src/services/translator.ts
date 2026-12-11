@@ -82,6 +82,7 @@ function buildCatMessage(mood: Mood, profile: CatProfile, withText: boolean): Ca
     confidence: Math.round(randomBetween(0.62, 0.95) * 100) / 100,
     catText: withText ? pickCatText(profile.personality, mood) : null,
     corrected: false,
+    bodySignals: [],
   }
 }
 

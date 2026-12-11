@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Avatar from './components/Avatar'
+import CatFace from './components/CatFace'
 import ChatMessage from './components/ChatMessage'
 import RecorderBar from './components/RecorderBar'
+import BodySignalsSheet from './components/BodySignalsSheet'
 import MoodInfoSheet from './components/MoodInfoSheet'
 import SettingsModal from './components/SettingsModal'
 import TypingIndicator from './components/TypingIndicator'
@@ -11,7 +13,7 @@ import { translateConversation } from './services/translator'
 import { pickCatText } from './data/catVoice'
 import { allowedCorrections } from './data/moods'
 import { DEFAULT_PROFILE, PERSONALITIES, isPersonality } from './data/catProfile'
-import type { CatMessage, CatProfile, Message, Mood, Phase, ScriptMessage, Sender } from './types'
+import type { BodySignal, CatMessage, CatProfile, Message, Mood, Phase, ScriptMessage, Sender } from './types'
 
 const PROFILE_KEY = 'feline-chat:profile'
 
@@ -50,6 +52,7 @@ export default function App() {
   const [messages, setMessages] = useState<Message[]>([])
   const [typing, setTyping] = useState<Sender | null>(null)
   const [infoMessageId, setInfoMessageId] = useState<string | null>(null)
+  const [signalsMessageId, setSignalsMessageId] = useState<string | null>(null)
 
   // --- Grabación / flujo principal ----------------------------------------
   // 'idle' → 'recording' → 'analyzing' → 'playing' → 'idle'
@@ -159,10 +162,25 @@ export default function App() {
 
   const closeSettings = useCallback(() => setIsSettingsOpen(false), [])
   const closeInfo = useCallback(() => setInfoMessageId(null), [])
+  const closeSignals = useCallback(() => setSignalsMessageId(null), [])
 
-  const infoMessage = messages.find(
-    (msg): msg is CatMessage => msg.sender === 'cat' && msg.id === infoMessageId,
-  )
+  const findCatMessage = (id: string | null) =>
+    messages.find((msg): msg is CatMessage => msg.sender === 'cat' && msg.id === id)
+  const infoMessage = findCatMessage(infoMessageId)
+  const signalsMessage = findCatMessage(signalsMessageId)
+
+  /** Botón +: marca o desmarca una señal del cuerpo que el humano observó. */
+  const handleToggleSignal = (id: string, signal: BodySignal) => {
+    setMessages((prev) =>
+      prev.map((msg) => {
+        if (msg.sender !== 'cat' || msg.id !== id) return msg
+        const bodySignals = msg.bodySignals.includes(signal)
+          ? msg.bodySignals.filter((s) => s !== signal)
+          : [...msg.bodySignals, signal]
+        return { ...msg, bodySignals }
+      }),
+    )
+  }
 
   const handleClear = () => {
     if (messages.length > 0 && window.confirm('¿Borrar toda la conversación?')) setMessages([])
@@ -214,7 +232,10 @@ export default function App() {
         <main className="chat-wallpaper flex-1 overflow-y-auto overscroll-contain px-3 py-4">
           {messages.length === 0 && !typing ? (
             <div className="flex h-full flex-col items-center justify-center px-6 text-center">
-              <div className="mb-3 text-6xl">😽💬</div>
+              <div className="mb-3 flex items-end justify-center gap-1">
+                <CatFace mood="greeting" className="size-24" />
+                <span className="text-4xl">💬</span>
+              </div>
               <h2 className="text-lg font-bold text-stone-800">Conversa con {profile.name}</h2>
               <p className="mt-1 text-sm text-stone-500">
                 Pulsa <b>Start Recording</b>, dile algo a tu gato y deja que maúlle. Al terminar,
@@ -234,6 +255,7 @@ export default function App() {
                   catName={profile.name}
                   onMoodChange={handleMoodChange}
                   onShowInfo={setInfoMessageId}
+                  onAddSignals={setSignalsMessageId}
                 />
               ))}
               {typing && <TypingIndicator sender={typing} />}
@@ -253,6 +275,16 @@ export default function App() {
         />
 
         {infoMessage && <MoodInfoSheet message={infoMessage} onClose={closeInfo} />}
+
+        {signalsMessage && (
+          <BodySignalsSheet
+            message={signalsMessage}
+            catName={profile.name}
+            onToggleSignal={handleToggleSignal}
+            onMoodChange={handleMoodChange}
+            onClose={closeSignals}
+          />
+        )}
 
         {isSettingsOpen && (
           <SettingsModal profile={profile} onSave={handleSaveProfile} onClose={closeSettings} />

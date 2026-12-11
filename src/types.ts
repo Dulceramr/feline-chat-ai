@@ -31,6 +31,29 @@ export type Mood =
  */
 export type MoodFamily = 'social' | 'play' | 'needs' | 'distress' | 'defensive' | 'health'
 
+/** Señales de lenguaje corporal que el humano puede registrar. */
+export type BodySignal =
+  // Ojos
+  | 'slowBlink'
+  | 'dilatedPupils'
+  | 'squinting'
+  // Orejas
+  | 'earsForward'
+  | 'earsSideways'
+  | 'earsFlat'
+  // Cola
+  | 'tailUp'
+  | 'tailPuffed'
+  | 'tailLashing'
+  | 'tailTucked'
+  // Cuerpo
+  | 'rubbing'
+  | 'kneading'
+  | 'bellyUp'
+  | 'archedBack'
+  | 'crouchedHunting'
+  | 'hunched'
+
 export type Personality = 'sassy' | 'needy' | 'normal'
 
 export type Sender = 'human' | 'cat'
@@ -75,6 +98,8 @@ export interface CatMessage {
   /** Texto corto "escrito por el gato" (sólo en algunos mensajes). */
   catText: string | null
   corrected: boolean
+  /** Señales del cuerpo que el humano observó (botón +). */
+  bodySignals: BodySignal[]
   time?: string
 }
 

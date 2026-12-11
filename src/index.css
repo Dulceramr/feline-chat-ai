@@ -46,3 +46,57 @@ button {
   background-image: radial-gradient(#f5e1c8 1px, transparent 1px);
   background-size: 18px 18px;
 }
+
+/* --- Animaciones de la cara del gato (CatFace) --- */
+.cat-blink {
+  transform: scaleY(0);
+  transform-origin: 50% 0;
+  transform-box: fill-box;
+  animation: cat-blink 5s infinite;
+}
+@keyframes cat-blink {
+  0%, 93%, 100% { transform: scaleY(0); }
+  96% { transform: scaleY(1); }
+}
+.cat-blink-open { animation: cat-blink-open 5s infinite; }
+.cat-blink-closed { opacity: 0; animation: cat-blink-closed 5s infinite; }
+@keyframes cat-blink-open {
+  0%, 94.5%, 97.5%, 100% { opacity: 1; }
+  95%, 97% { opacity: 0; }
+}
+@keyframes cat-blink-closed {
+  0%, 94.5%, 97.5%, 100% { opacity: 0; }
+  95%, 97% { opacity: 1; }
+}
+
+.cat-motion-bounce { animation: cat-bounce 1.3s ease-in-out infinite; }
+.cat-motion-sway { animation: cat-sway 2.6s ease-in-out infinite; }
+.cat-motion-breathe { animation: cat-breathe 3.2s ease-in-out infinite; }
+.cat-motion-tremble { animation: cat-tremble 0.18s linear infinite; }
+.cat-motion-shake { animation: cat-shake 2.4s ease-in-out infinite; }
+.cat-motion-tilt { animation: cat-tilt 3s ease-in-out infinite; }
+.cat-motion-droop { animation: cat-droop 3.5s ease-in-out infinite; }
+
+@keyframes cat-bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+@keyframes cat-sway { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }
+@keyframes cat-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.04); } }
+@keyframes cat-tremble { 0%, 100% { transform: translateX(-0.7px); } 50% { transform: translateX(0.7px); } }
+@keyframes cat-shake {
+  0%, 60%, 100% { transform: rotate(0); }
+  66% { transform: rotate(-6deg); }
+  74% { transform: rotate(6deg); }
+  82% { transform: rotate(-4deg); }
+  90% { transform: rotate(3deg); }
+}
+@keyframes cat-tilt { 0%, 100% { transform: rotate(-12deg); } 50% { transform: rotate(-6deg); } }
+@keyframes cat-droop { 0%, 100% { transform: translateY(1px) rotate(3deg); } 50% { transform: translateY(3px) rotate(5deg); } }
+
+/* Respeta a quien prefiere menos movimiento. */
+@media (prefers-reduced-motion: reduce) {
+  [class*="cat-motion-"],
+  .cat-blink,
+  .cat-blink-open,
+  .cat-blink-closed {
+    animation: none !important;
+  }
+}
