@@ -8,17 +8,17 @@
 // - Ojos entrecerrados, orejas separadas y postura encorvada como posibles
 //   indicadores de dolor — Feline Grimace Scale (Evangelista et al. 2019).
 
-import type { BodySignal, CatMessage, Mood, MoodFamily } from '../types'
+import type { BodySignal, CatMessage, L10n, Lang, Mood, MoodFamily } from '../types'
 import { MOODS, correctionGroups } from './moods'
 
 export type BodyPart = 'eyes' | 'ears' | 'tail' | 'body'
 
 export interface BodySignalInfo {
   part: BodyPart
-  label: string
+  label: L10n
   emoji: string
   /** Qué suele significar, en lenguaje sencillo. */
-  hint: string
+  hint: L10n
   /** Familias emocionales con las que suele aparecer. */
   families: MoodFamily[]
 }
@@ -33,36 +33,36 @@ export interface BodySignalDetail {
   tip: string
 }
 
-export const BODY_PARTS: Record<BodyPart, { label: string; emoji: string }> = {
-  eyes: { label: 'Ojos', emoji: '👀' },
-  ears: { label: 'Orejas', emoji: '👂' },
-  tail: { label: 'Cola', emoji: '〰️' },
-  body: { label: 'Cuerpo', emoji: '🐈' },
+export const BODY_PARTS: Record<BodyPart, { label: L10n; emoji: string }> = {
+  eyes: { label: { es: 'Ojos', en: 'Eyes' }, emoji: '👀' },
+  ears: { label: { es: 'Orejas', en: 'Ears' }, emoji: '👂' },
+  tail: { label: { es: 'Cola', en: 'Tail' }, emoji: '〰️' },
+  body: { label: { es: 'Cuerpo', en: 'Body' }, emoji: '🐈' },
 }
 
 export const BODY_SIGNALS: Record<BodySignal, BodySignalInfo> = {
-  slowBlink: { part: 'eyes', label: 'Parpadeo lento', emoji: '😌', hint: 'Confianza y calma', families: ['social'] },
-  dilatedPupils: { part: 'eyes', label: 'Pupilas grandes', emoji: '⚫', hint: 'Excitación: juego o miedo', families: ['play', 'defensive'] },
-  squinting: { part: 'eyes', label: 'Ojos entrecerrados y tensos', emoji: '😣', hint: 'Puede indicar molestia física', families: ['health', 'distress'] },
+  slowBlink: { part: 'eyes', label: { es: 'Parpadeo lento', en: 'Slow blink' }, emoji: '😌', hint: { es: 'Confianza y calma', en: 'Trust and calm' }, families: ['social'] },
+  dilatedPupils: { part: 'eyes', label: { es: 'Pupilas grandes', en: 'Big pupils' }, emoji: '⚫', hint: { es: 'Excitación: juego o miedo', en: 'Arousal: play or fear' }, families: ['play', 'defensive'] },
+  squinting: { part: 'eyes', label: { es: 'Ojos entrecerrados y tensos', en: 'Tense, squinted eyes' }, emoji: '😣', hint: { es: 'Puede indicar molestia física', en: 'May signal physical discomfort' }, families: ['health', 'distress'] },
 
-  earsForward: { part: 'ears', label: 'Hacia adelante', emoji: '⬆️', hint: 'Interés o tranquilidad', families: ['social', 'play', 'needs'] },
-  earsSideways: { part: 'ears', label: 'De lado ("modo avión")', emoji: '✈️', hint: 'Incomodidad o irritación', families: ['distress', 'defensive'] },
-  earsFlat: { part: 'ears', label: 'Aplastadas hacia atrás', emoji: '⬇️', hint: 'Miedo o defensa', families: ['defensive'] },
+  earsForward: { part: 'ears', label: { es: 'Hacia adelante', en: 'Forward' }, emoji: '⬆️', hint: { es: 'Interés o tranquilidad', en: 'Interest or calm' }, families: ['social', 'play', 'needs'] },
+  earsSideways: { part: 'ears', label: { es: 'De lado ("modo avión")', en: 'Sideways ("airplane ears")' }, emoji: '✈️', hint: { es: 'Incomodidad o irritación', en: 'Discomfort or irritation' }, families: ['distress', 'defensive'] },
+  earsFlat: { part: 'ears', label: { es: 'Aplastadas hacia atrás', en: 'Flattened back' }, emoji: '⬇️', hint: { es: 'Miedo o defensa', en: 'Fear or defense' }, families: ['defensive'] },
 
-  tailUp: { part: 'tail', label: 'En alto', emoji: '☝️', hint: 'Saludo amistoso', families: ['social', 'needs'] },
-  tailPuffed: { part: 'tail', label: 'Esponjada', emoji: '💥', hint: 'Susto', families: ['defensive'] },
-  tailLashing: { part: 'tail', label: 'Golpeando o agitándose', emoji: '〰️', hint: 'Irritación o mucha excitación', families: ['defensive', 'distress', 'play'] },
-  tailTucked: { part: 'tail', label: 'Baja o entre las patas', emoji: '⤵️', hint: 'Inseguridad o miedo', families: ['distress', 'defensive'] },
+  tailUp: { part: 'tail', label: { es: 'En alto', en: 'Held high' }, emoji: '☝️', hint: { es: 'Saludo amistoso', en: 'Friendly greeting' }, families: ['social', 'needs'] },
+  tailPuffed: { part: 'tail', label: { es: 'Esponjada', en: 'Puffed up' }, emoji: '💥', hint: { es: 'Susto', en: 'Startled' }, families: ['defensive'] },
+  tailLashing: { part: 'tail', label: { es: 'Golpeando o agitándose', en: 'Thumping or lashing' }, emoji: '〰️', hint: { es: 'Irritación o mucha excitación', en: 'Irritation or high arousal' }, families: ['defensive', 'distress', 'play'] },
+  tailTucked: { part: 'tail', label: { es: 'Baja o entre las patas', en: 'Low or tucked' }, emoji: '⤵️', hint: { es: 'Inseguridad o miedo', en: 'Insecurity or fear' }, families: ['distress', 'defensive'] },
 
-  rubbing: { part: 'body', label: 'Se frota contigo', emoji: '🫂', hint: 'Afecto; también pide cosas', families: ['social', 'needs'] },
-  kneading: { part: 'body', label: 'Amasa', emoji: '🍞', hint: 'Comodidad', families: ['social'] },
-  bellyUp: { part: 'body', label: 'Panza arriba', emoji: '🙃', hint: 'Confianza (no siempre invita a tocar)', families: ['social', 'play'] },
-  archedBack: { part: 'body', label: 'Lomo arqueado y pelo erizado', emoji: '🌈', hint: 'Defensa, se intenta ver más grande', families: ['defensive'] },
-  crouchedHunting: { part: 'body', label: 'Agachado, moviendo el trasero', emoji: '🐾', hint: 'Está por "cazar"', families: ['play'] },
-  hunched: { part: 'body', label: 'Encorvado, cabeza baja', emoji: '😿', hint: 'Puede indicar dolor o malestar', families: ['health', 'distress'] },
+  rubbing: { part: 'body', label: { es: 'Se frota contigo', en: 'Rubs against you' }, emoji: '🫂', hint: { es: 'Afecto; también pide cosas', en: 'Affection; also asking for things' }, families: ['social', 'needs'] },
+  kneading: { part: 'body', label: { es: 'Amasa', en: 'Kneading' }, emoji: '🍞', hint: { es: 'Comodidad', en: 'Comfort' }, families: ['social'] },
+  bellyUp: { part: 'body', label: { es: 'Panza arriba', en: 'Belly up' }, emoji: '🙃', hint: { es: 'Confianza (no siempre invita a tocar)', en: 'Trust (not always an invitation to touch)' }, families: ['social', 'play'] },
+  archedBack: { part: 'body', label: { es: 'Lomo arqueado y pelo erizado', en: 'Arched back, raised fur' }, emoji: '🌈', hint: { es: 'Defensa, se intenta ver más grande', en: 'Defense, trying to look bigger' }, families: ['defensive'] },
+  crouchedHunting: { part: 'body', label: { es: 'Agachado, moviendo el trasero', en: 'Crouched, wiggling its rear' }, emoji: '🐾', hint: { es: 'Está por "cazar"', en: 'About to "pounce"' }, families: ['play'] },
+  hunched: { part: 'body', label: { es: 'Encorvado, cabeza baja', en: 'Hunched, head low' }, emoji: '😿', hint: { es: 'Puede indicar dolor o malestar', en: 'May signal pain or illness' }, families: ['health', 'distress'] },
 }
 
-export const BODY_SIGNAL_DETAILS: Record<BodySignal, BodySignalDetail> = {
+const DETAILS_ES: Record<BodySignal, BodySignalDetail> = {
   slowBlink: {
     meaning: 'Es una de las señales más claras de confianza: un gato tranquilo cierra los ojos despacio cuando se siente seguro contigo.',
     context: 'Si los ojos están entrecerrados pero la cara se ve tensa y el gato está encogido, puede ser molestia física, no calma.',
@@ -144,6 +144,91 @@ export const BODY_SIGNAL_DETAILS: Record<BodySignal, BodySignalDetail> = {
     tip: 'Si lo notas varias veces o junto a otros cambios, consulta a tu veterinario.',
   },
 }
+
+const DETAILS_EN: Record<BodySignal, BodySignalDetail> = {
+  slowBlink: {
+    meaning: 'One of the clearest signs of trust: a calm cat closes its eyes slowly when it feels safe with you.',
+    context: 'If the eyes are squinted but the face looks tense and the cat is hunched, it may be physical discomfort, not calm.',
+    tip: 'Blink back: look at it softly and close your eyes slowly. Many cats answer the same way.',
+  },
+  dilatedPupils: {
+    meaning: 'Pupils widen with intense emotions: play, hunting, surprise or fear. Also in dim light.',
+    context: 'Look at the rest of the body: ears forward and a wiggling rear means play; flattened ears and a crouched body mean fear.',
+    tip: 'If it seems scared, slow down and give it space. If it’s playing, offer a toy instead of your hands.',
+  },
+  squinting: {
+    meaning: 'Squinted eyes with tension around them appear in veterinary scales used to assess pain in cats.',
+    context: 'It’s not the same as a slow blink: here the face looks tense and it often comes with ears apart and the head low.',
+    tip: 'If it keeps happening or comes with changes in appetite, mood or more hiding, check with your vet.',
+  },
+  earsForward: {
+    meaning: 'Upright ears pointing forward: attention, curiosity or calm.',
+    context: 'Far forward with a fixed stare can mean it’s focused on “prey”.',
+    tip: 'A good moment to interact or play.',
+  },
+  earsSideways: {
+    meaning: 'Ears turned to the sides, like airplane wings: something bothers, irritates or worries it.',
+    context: 'It can be the step before flattened ears if the situation doesn’t change.',
+    tip: 'Stop what you’re doing (petting, playing, noise) and see if it relaxes.',
+  },
+  earsFlat: {
+    meaning: 'Ears pressed back: fear or a defensive attitude. It protects them before a possible fight.',
+    context: 'With hissing and a crouched body it’s usually fear; with a fixed stare and growling, a warning.',
+    tip: 'Don’t touch or chase it. Give it a way out and space to calm down.',
+  },
+  tailUp: {
+    meaning: 'A vertical tail, sometimes with the tip curled like a question mark: a friendly greeting and trust.',
+    context: 'It’s how cats greet each other; it often shows up when you get home.',
+    tip: 'Greet it with a soft voice and let it come close and rub against you.',
+  },
+  tailPuffed: {
+    meaning: 'Fluffed-up tail fur: a sudden fright. The cat is trying to look bigger.',
+    context: 'In playing kittens it can appear for a moment without real fear.',
+    tip: 'Find what scared it and remove it if you can. Don’t pick it up by force.',
+  },
+  tailLashing: {
+    meaning: 'A tail thumping the floor or lashing hard: high arousal or growing irritation.',
+    context: 'It’s not the same as gently twitching the tip, which usually means interest. During petting, it means “that’s enough”.',
+    tip: 'Stop petting or playing before the scratch or bite arrives.',
+  },
+  tailTucked: {
+    meaning: 'A low or tucked tail: insecurity or fear.',
+    context: 'A sick cat or one in pain can also carry its tail low.',
+    tip: 'Keep things calm and offer it a safe hiding spot.',
+  },
+  rubbing: {
+    meaning: 'Rubbing with its head or body leaves its scent on you: it marks you as part of its group. It’s affection.',
+    context: 'It’s also a way to ask for things, like food or attention.',
+    tip: 'Pet its cheeks and chin, usually its favorite spots.',
+  },
+  kneading: {
+    meaning: 'Kneading with the front paws comes from kittenhood, when they nursed. It shows up when they feel comfortable and safe.',
+    context: 'Some cats also purr or drool while kneading.',
+    tip: 'If the claws dig in, put a blanket between you instead of pushing it away.',
+  },
+  bellyUp: {
+    meaning: 'Showing the belly is a sign of trust: it’s a vulnerable spot.',
+    context: 'It isn’t always an invitation to touch it: many cats respond with kicks or bites.',
+    tip: 'Enjoy the moment without touching the belly, or pet its head instead.',
+  },
+  archedBack: {
+    meaning: 'An arched back with raised fur, sometimes sideways: a defensive posture to look bigger.',
+    context: 'If it arches without raised fur while stretching or rubbing, it’s just a stretch or a greeting.',
+    tip: 'Back away slowly, avoid staring at it and don’t corner it.',
+  },
+  crouchedHunting: {
+    meaning: 'Crouched low, staring and wiggling its rear: it’s about to pounce on its “prey”.',
+    context: 'The prey can be a toy, a bug... or your feet.',
+    tip: 'Offer hunting games, like feather wands, to channel that energy.',
+  },
+  hunched: {
+    meaning: 'Hunched, still and with the head lower than the shoulders: it appears in veterinary pain scales.',
+    context: 'It’s not the same as sleeping curled up: here it’s awake, tense and not very active.',
+    tip: 'If you notice it several times or along with other changes, check with your vet.',
+  },
+}
+
+export const BODY_SIGNAL_DETAILS: Record<Lang, Record<BodySignal, BodySignalDetail>> = { es: DETAILS_ES, en: DETAILS_EN }
 
 export const ALL_BODY_SIGNALS = Object.keys(BODY_SIGNALS) as BodySignal[]
 

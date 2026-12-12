@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { Conversation, Message } from '../types'
 
-const STORAGE_KEY = 'feline-chat:conversations:v1'
+// v2: los mensajes guardan referencias (índices) en vez de textos, para poder
+// mostrarse en cualquier idioma. El historial v1 se descarta.
+const STORAGE_KEY = 'feline-chat:conversations:v2'
+const LEGACY_KEY = 'feline-chat:conversations:v1'
 /** Límite para no llenar el almacenamiento del navegador (sólo guardamos texto, no audio). */
 const MAX_CONVERSATIONS = 50
 
@@ -15,6 +18,7 @@ const isConversation = (value: unknown): value is Conversation => {
 
 function loadConversations(): Conversation[] {
   try {
+    localStorage.removeItem(LEGACY_KEY)
     const saved: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '[]')
     return Array.isArray(saved) ? saved.filter(isConversation) : []
   } catch {
@@ -80,21 +84,9 @@ export function useConversations(): ConversationStore {
   return { conversations, activeId, messages, updateMessages, startNew, open, remove }
 }
 
-/** Título de la conversación: lo primero que dijo el humano. */
-export function conversationTitle(conversation: Conversation): string {
+/** Título de la conversación: lo primero que dijo el humano (o `fallback`). */
+export function conversationTitle(conversation: Conversation, fallback: string): string {
   const firstHuman = conversation.messages.find((m) => m.sender === 'human')
-  if (!firstHuman) return 'Conversación'
+  if (!firstHuman) return fallback
   return firstHuman.text.length > 42 ? `${firstHuman.text.slice(0, 40)}…` : firstHuman.text
-}
-
-/** "Hoy 19:17", "Ayer 08:02" o "12 dic". */
-export function formatConversationDate(timestamp: number): string {
-  const date = new Date(timestamp)
-  const time = date.toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' })
-  const today = new Date()
-  const yesterday = new Date()
-  yesterday.setDate(today.getDate() - 1)
-  if (date.toDateString() === today.toDateString()) return `Hoy ${time}`
-  if (date.toDateString() === yesterday.toDateString()) return `Ayer ${time}`
-  return date.toLocaleDateString('es', { day: 'numeric', month: 'short' })
 }

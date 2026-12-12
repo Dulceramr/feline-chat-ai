@@ -56,6 +56,12 @@ export type BodySignal =
 
 export type Personality = 'sassy' | 'needy' | 'normal'
 
+/** Idiomas de la app. */
+export type Lang = 'es' | 'en'
+
+/** Un texto en todos los idiomas. */
+export type L10n = Record<Lang, string>
+
 export type Sender = 'human' | 'cat'
 
 export interface CatProfile {
@@ -76,37 +82,48 @@ export interface Acoustics {
 export interface HumanMessage {
   id: string
   sender: 'human'
-  /** Transcripción de lo que dijo el humano. */
+  /** Transcripción de lo que dijo el humano (queda en el idioma en que se dijo). */
   text: string
-  time?: string
+  /** Momento en que apareció en el chat (ms). */
+  at?: number
+}
+
+/** Referencia a un texto "escrito por el gato": se traduce al mostrarlo. */
+export interface CatTextRef {
+  personality: Personality
+  index: number
 }
 
 export interface CatMessage {
   id: string
   sender: 'cat'
-  /** Cómo sonó el maullido, escrito fonéticamente: "Miaaau miau". */
-  sound: string
+  /**
+   * Qué vocalización fue, dentro de `CAT_SOUNDS[aiMood]`. De ahí salen, ya
+   * traducidos, cómo sonó ("Miaaau" / "Meeeow") y la señal que lo explica.
+   */
+  soundIndex: number
   acoustics: Acoustics
-  /** Explicación de la señal real en la que se basa la interpretación. */
-  signal: string
   /** Estado actual (puede haber sido corregido por el humano). */
   mood: Mood
   /** Lo que detectó la IA originalmente: define el rango de corrección permitido. */
   aiMood: Mood
   /** Confianza de la IA, de 0 a 1. */
   confidence: number
-  /** Texto corto "escrito por el gato" (sólo en algunos mensajes). */
-  catText: string | null
+  /** Texto corto "escrito por el gato" (sólo en algunos mensajes), para el `mood` actual. */
+  catText: CatTextRef | null
   corrected: boolean
   /** Señales del cuerpo que el humano observó (botón +). */
   bodySignals: BodySignal[]
-  time?: string
+  at?: number
 }
 
+/** Separador de cada grabación en el chat. */
 export interface SystemMessage {
   id: string
   sender: 'system'
-  text: string
+  at: number
+  /** Duración de la grabación; null si fue con audio simulado (sin micrófono). */
+  durationSec: number | null
 }
 
 /** Lo que devuelve el servicio de traducción. */

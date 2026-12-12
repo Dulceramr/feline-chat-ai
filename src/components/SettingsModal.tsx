@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { PERSONALITIES } from '../data/catProfile'
-import type { CatProfile, Personality } from '../types'
+import { LANGUAGES, useI18n } from '../i18n/useI18n'
+import type { CatProfile, Lang, Personality } from '../types'
 import BottomSheet from './BottomSheet'
 
 interface SettingsModalProps {
@@ -10,9 +11,11 @@ interface SettingsModalProps {
 }
 
 const PERSONALITY_KEYS = Object.keys(PERSONALITIES) as Personality[]
+const LANG_KEYS = Object.keys(LANGUAGES) as Lang[]
 
 // Se monta sólo cuando está abierto, así el borrador siempre parte del perfil guardado.
 export default function SettingsModal({ profile, onSave, onClose }: SettingsModalProps) {
+  const { lang, setLang, t, tr } = useI18n()
   const [draft, setDraft] = useState(profile)
   const name = draft.name.trim()
 
@@ -23,10 +26,31 @@ export default function SettingsModal({ profile, onSave, onClose }: SettingsModa
   }
 
   return (
-    <BottomSheet title="Perfil del gato" onClose={onClose}>
+    <BottomSheet title={t.settings.title} onClose={onClose}>
       <form onSubmit={handleSubmit}>
+        {/* El idioma se aplica al instante, sin esperar a Guardar */}
+        <p className="mb-1.5 block text-sm font-medium text-stone-700" id="language-label">
+          🌐 {t.settings.language}
+        </p>
+        <div role="group" aria-labelledby="language-label" className="mb-5 grid grid-cols-2 gap-1 rounded-xl bg-stone-100 p-1">
+          {LANG_KEYS.map((key) => (
+            <button
+              key={key}
+              type="button"
+              lang={key}
+              aria-pressed={lang === key}
+              onClick={() => setLang(key)}
+              className={`rounded-lg py-2 text-sm font-semibold transition ${
+                lang === key ? 'bg-white text-orange-600 shadow-sm' : 'text-stone-500 active:bg-stone-200'
+              }`}
+            >
+              {LANGUAGES[key]}
+            </button>
+          ))}
+        </div>
+
         <label className="mb-1.5 block text-sm font-medium text-stone-700" htmlFor="cat-name">
-          Nombre
+          {t.settings.name}
         </label>
         <input
           id="cat-name"
@@ -39,7 +63,7 @@ export default function SettingsModal({ profile, onSave, onClose }: SettingsModa
         />
 
         <fieldset>
-          <legend className="mb-1.5 text-sm font-medium text-stone-700">Personalidad</legend>
+          <legend className="mb-1.5 text-sm font-medium text-stone-700">{t.settings.personality}</legend>
           <div className="space-y-2">
             {PERSONALITY_KEYS.map((key) => {
               const p = PERSONALITIES[key]
@@ -61,8 +85,8 @@ export default function SettingsModal({ profile, onSave, onClose }: SettingsModa
                   />
                   <span className="text-2xl">{p.emoji}</span>
                   <span className="flex-1">
-                    <span className="block font-semibold text-stone-900">{p.label}</span>
-                    <span className="block text-sm text-stone-500">{p.description}</span>
+                    <span className="block font-semibold text-stone-900">{tr(p.label)}</span>
+                    <span className="block text-sm text-stone-500">{tr(p.description)}</span>
                   </span>
                   <span
                     className={`size-5 rounded-full border-2 ${
@@ -80,7 +104,7 @@ export default function SettingsModal({ profile, onSave, onClose }: SettingsModa
           disabled={!name}
           className="mt-5 w-full rounded-2xl bg-orange-500 py-3.5 font-semibold text-white transition active:scale-[0.98] disabled:opacity-40"
         >
-          Guardar
+          {t.common.save}
         </button>
       </form>
     </BottomSheet>

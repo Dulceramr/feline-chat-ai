@@ -1,5 +1,6 @@
 import { useEffect, useId, type ReactNode } from 'react'
 import { CloseIcon } from './Icons'
+import { useI18n } from '../i18n/useI18n'
 
 interface BottomSheetProps {
   title: ReactNode
@@ -9,6 +10,7 @@ interface BottomSheetProps {
 
 /** Hoja que sube desde abajo, como en las apps nativas. Se cierra con ✕, Escape o tocando fuera. */
 export default function BottomSheet({ title, onClose, children }: BottomSheetProps) {
+  const { t } = useI18n()
   const titleId = useId()
 
   useEffect(() => {
@@ -23,7 +25,7 @@ export default function BottomSheet({ title, onClose, children }: BottomSheetPro
     <div className="absolute inset-0 z-20 flex items-end justify-center sm:items-center sm:p-6" role="dialog" aria-modal="true" aria-labelledby={titleId}>
       <button
         type="button"
-        aria-label="Cerrar"
+        aria-label={t.common.close}
         onClick={onClose}
         className="absolute inset-0 animate-fade-in bg-stone-900/40"
       />
@@ -36,7 +38,7 @@ export default function BottomSheet({ title, onClose, children }: BottomSheetPro
           <button
             type="button"
             onClick={onClose}
-            aria-label="Cerrar"
+            aria-label={t.common.close}
             className="shrink-0 rounded-full p-1.5 text-stone-500 active:bg-stone-100"
           >
             <CloseIcon className="size-5" />

@@ -11,13 +11,17 @@ import Avatar from './Avatar'
 import CatFace from './CatFace'
 import HealthNotice from './HealthNotice'
 import { BODY_PARTS, BODY_SIGNALS, hasHealthSignal } from '../data/bodySignals'
+import { catSound, catText } from '../data/catVoice'
+import { useI18n } from '../i18n/useI18n'
 
 function HumanMessage({ message }: { message: HumanMessageType }) {
+  const { t, time } = useI18n()
   return (
     <div className="flex animate-pop-in items-end justify-end gap-2">
       <div className="max-w-[78%] rounded-2xl rounded-br-md bg-orange-500 px-3.5 py-2 text-[15px] leading-snug text-white shadow-sm">
         <p>{message.text}</p>
-        <p className="mt-0.5 text-right text-[10px] text-orange-100">{message.time} · transcrito</p>
+        <p className="mt-0.5 text-right text-[10px] text-orange-100">{message.at ? `${time(message.at)} · ` : ''}
+          {t.chat.transcribed}</p>
       </div>
       <Avatar sender="human" />
     </div>
@@ -33,8 +37,11 @@ interface CatMessageProps {
 }
 
 function CatMessage({ message, catName, onMoodChange, onShowInfo, onAddSignals }: CatMessageProps) {
+  const { lang, t, tr, time } = useI18n()
   const [isEditing, setIsEditing] = useState(false)
   const mood = MOODS[message.mood]
+  const sound = catSound(message.aiMood, message.soundIndex)
+  const text = message.catText ? catText(message.catText, message.mood, lang) : null
 
   const handleChange = (event: ChangeEvent<HTMLSelectElement>) => {
     onMoodChange(message.id, event.target.value as Mood)
@@ -48,33 +55,34 @@ function CatMessage({ message, catName, onMoodChange, onShowInfo, onAddSignals }
         <div className="max-w-[82%] rounded-2xl rounded-bl-md bg-white px-3.5 py-2.5 shadow-sm">
           {/* Emoji de emoción + cómo sonó el maullido */}
           <div className="flex items-center gap-3">
-            <span className="relative shrink-0" role="img" aria-label={mood.label}>
+            <span className="relative shrink-0" role="img" aria-label={tr(mood.label)}>
               <CatFace mood={message.mood} className="size-16" />
               <span className="absolute -right-1.5 -bottom-1 text-lg" aria-hidden="true">
                 {mood.accent}
               </span>
             </span>
             <div className="min-w-0">
-              <p className="text-[17px] leading-tight font-semibold text-stone-800 italic">“{message.sound}”</p>
+              <p className="text-[17px] leading-tight font-semibold text-stone-800 italic">“{tr(sound.sound)}”</p>
               <p className="mt-0.5 text-[11px] text-stone-400">
-                {catName} · {message.time}
+                {catName}
+                {message.at ? ` · ${time(message.at)}` : ''}
               </p>
             </div>
           </div>
 
           {/* Texto "escrito por el gato" (sólo a veces, nunca en salud) */}
-          {message.catText && (
+          {text && (
             <p className="mt-2 rounded-xl rounded-tl-sm bg-orange-50 px-3 py-1.5 text-[15px] leading-snug text-stone-800">
-              {message.catText}
+              {text}
             </p>
           )}
 
           {/* Lo que el humano vio (botón +) */}
           {message.bodySignals.length > 0 && (
             <p className="mt-2 text-[11px] leading-snug text-stone-500">
-              👀 Viste:{' '}
+              {t.chat.youSaw}{' '}
               {message.bodySignals
-                .map((signal) => `${BODY_PARTS[BODY_SIGNALS[signal].part].emoji} ${BODY_SIGNALS[signal].label.toLowerCase()}`)
+                .map((signal) => `${BODY_PARTS[BODY_SIGNALS[signal].part].emoji} ${tr(BODY_SIGNALS[signal].label).toLowerCase()}`)
                 .join(' · ')}
             </p>
           )}
@@ -93,15 +101,15 @@ function CatMessage({ message, catName, onMoodChange, onShowInfo, onAddSignals }
               value={message.mood}
               onChange={handleChange}
               onBlur={() => setIsEditing(false)}
-              aria-label="Ajustar estado de ánimo"
+              aria-label={t.chat.adjustMood}
               className="max-w-[70%] rounded-lg border border-stone-300 bg-white px-2 py-1 text-xs text-stone-700 focus:border-orange-400 focus:ring-2 focus:ring-orange-200 focus:outline-none"
             >
               {correctionGroups(message.aiMood).map((group) => (
-                <optgroup key={group.family} label={`${FAMILIES[group.family].emoji} ${FAMILIES[group.family].label}`}>
+                <optgroup key={group.family} label={`${FAMILIES[group.family].emoji} ${tr(FAMILIES[group.family].label)}`}>
                   {group.moods.map((key) => (
                     <option key={key} value={key}>
-                      {MOODS[key].emoji} {MOODS[key].label}
-                      {key === message.aiMood ? ' (IA)' : ''}
+                      {MOODS[key].emoji} {tr(MOODS[key].label)}
+                      {key === message.aiMood ? ` ${t.chat.aiTag}` : ''}
                     </option>
                   ))}
                 </optgroup>
@@ -113,26 +121,26 @@ function CatMessage({ message, catName, onMoodChange, onShowInfo, onAddSignals }
               onClick={() => setIsEditing(false)}
               className="text-xs text-stone-500 active:text-stone-700"
             >
-              Cancelar
+              {t.common.cancel}
             </button>
           </div>
         ) : (
           <div className="flex items-center gap-1.5">
             <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ring-1 ${mood.badge}`}>
               {message.corrected ? '✓ ' : '🤖 '}
-              {mood.label}
+              {tr(mood.label)}
             </span>
             <button
               type="button"
               onClick={() => setIsEditing(true)}
               className="rounded-full px-2 py-0.5 text-xs text-stone-500 transition active:scale-95 active:bg-stone-200/70"
             >
-              ✏️ Edit mood
+              {t.chat.editMood}
             </button>
             <button
               type="button"
               onClick={() => onAddSignals(message.id)}
-              aria-label="Agregar lo que viste en su cuerpo"
+              aria-label={t.chat.addSignals}
               className="flex size-6 items-center justify-center rounded-full text-base leading-none font-semibold text-orange-600 ring-1 ring-orange-300 transition active:scale-95 active:bg-orange-100"
             >
               +
@@ -140,7 +148,7 @@ function CatMessage({ message, catName, onMoodChange, onShowInfo, onAddSignals }
             <button
               type="button"
               onClick={() => onShowInfo(message.id)}
-              aria-label="¿Por qué esta interpretación?"
+              aria-label={t.chat.why}
               className="flex size-6 items-center justify-center rounded-full text-[13px] font-semibold text-stone-500 ring-1 ring-stone-300 transition active:scale-95 active:bg-stone-200/70"
             >
               i
@@ -153,10 +161,13 @@ function CatMessage({ message, catName, onMoodChange, onShowInfo, onAddSignals }
 }
 
 function SessionDivider({ message }: { message: SystemMessage }) {
+  const { t, time } = useI18n()
   return (
     <div className="flex animate-fade-in justify-center py-1">
       <span className="rounded-full bg-stone-800/5 px-3 py-1 text-[11px] font-medium text-stone-500">
-        {message.text}
+        {message.durationSec !== null
+          ? t.app.recordingDivider(message.durationSec, time(message.at))
+          : t.app.simulatedDivider(time(message.at))}
       </span>
     </div>
   )

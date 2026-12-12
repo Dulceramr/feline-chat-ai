@@ -1,7 +1,9 @@
 import Avatar from './Avatar'
+import { useI18n } from '../i18n/useI18n'
 import type { Sender } from '../types'
 
 export default function TypingIndicator({ sender }: { sender: Sender }) {
+  const { t } = useI18n()
   const isCat = sender === 'cat'
 
   return (
@@ -12,7 +14,7 @@ export default function TypingIndicator({ sender }: { sender: Sender }) {
           isCat ? 'rounded-bl-md bg-white' : 'rounded-br-md bg-orange-500'
         }`}
         role="status"
-        aria-label="Escribiendo..."
+        aria-label={t.chat.typing}
       >
         {[0, 150, 300].map((delay) => (
           <span

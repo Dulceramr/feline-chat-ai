@@ -22,7 +22,7 @@ npm run lint
 
 ## Cómo funciona
 
-1. **Start Recording** → graba un único audio continuo con `MediaRecorder` y muestra una onda en vivo.
+1. **Empezar a grabar / Start Recording** → graba un único audio continuo con `MediaRecorder` y muestra una onda en vivo.
 2. **Stop & Translate** → "Analizando audio con IA..." (simulado en el MVP).
 3. La conversación aparece mensaje por mensaje con indicador de "Escribiendo...":
    - **Humano** (derecha): la transcripción — *"Hola Michi, ¿cómo estás?"*
@@ -39,7 +39,7 @@ npm run lint
      gatos esconden el dolor; no cambian la emoción, sólo muestran el aviso de salud.
    - **ⓘ** abre el detalle: lo que midió la IA (duración, intensidad, tono) explicado en lenguaje
      sencillo, la señal real en la que se basa, la confianza y la familia emocional.
-4. **✏️ Edit mood** → el humano ajusta la emoción. El menú sólo ofrece la familia que detectó la IA
+4. **✏️ Editar emoción / Edit mood** → el humano ajusta la emoción. El menú sólo ofrece la familia que detectó la IA
    y sus **familias vecinas** (ver abajo). El sonido no cambia (es lo que el gato dijo); cambia la
    interpretación. Se conserva `aiMood` para usar las correcciones como feedback con IA real.
 5. **⚙️ Perfil del gato** → nombre y personalidad (Sassy/Dramático, Needy/Tierno, Normal), que cambia
@@ -77,6 +77,10 @@ familia el gato no "escribe" textos en broma.
    texto, máximo 50). Desde el menú puedes empezar una nueva, abrir una anterior o borrarla.
    En iPad horizontal y escritorio el historial queda fijo a la izquierda; en teléfono y iPad vertical
    se abre con ☰.
+8. **🌐 Español / English** → el idioma se elige en ⚙️ Perfil y se aplica al instante. La primera vez
+   se detecta el idioma del dispositivo. Los mensajes guardan referencias (qué sonido, qué texto del
+   gato) en vez de frases, así que todo el historial se re-traduce al cambiar de idioma; sólo lo que
+   dijo el humano queda como se transcribió.
 
 Si no hay micrófono o se niega el permiso, aparece "Probar con audio simulado".
 
@@ -86,6 +90,10 @@ Si no hay micrófono o se niega el permiso, aparece "Probar con audio simulado".
 src/
 ├── App.tsx                    # Orquesta estados: fase de grabación, chat, typing, modal
 ├── types.ts                   # Tipos compartidos (Message, Mood, Acoustics...)
+├── i18n/
+│   ├── ui.ts                  # Textos de la interfaz (es / en, tipados: si falta uno, no compila)
+│   ├── I18nProvider.tsx       # Idioma actual, detección y guardado en localStorage
+│   └── useI18n.ts             # useI18n(): t (textos), tr (datos { es, en }), time, date
 ├── hooks/
 │   ├── useAudioRecorder.ts    # MediaRecorder + AnalyserNode (onda), temporizador, errores
 │   └── useConversations.ts    # Historial de conversaciones en localStorage

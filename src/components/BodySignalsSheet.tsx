@@ -9,6 +9,7 @@ import {
   type BodyPart,
 } from '../data/bodySignals'
 import { FAMILIES, MOODS } from '../data/moods'
+import { useI18n } from '../i18n/useI18n'
 import type { BodySignal, CatMessage, Mood } from '../types'
 import BottomSheet from './BottomSheet'
 import CatFace from './CatFace'
@@ -26,6 +27,7 @@ interface BodySignalsSheetProps {
 const PARTS = Object.keys(BODY_PARTS) as BodyPart[]
 
 function SignalChip({ signal, selected, onToggle }: { signal: BodySignal; selected: boolean; onToggle: () => void }) {
+  const { tr } = useI18n()
   const info = BODY_SIGNALS[signal]
   return (
     <button
@@ -37,9 +39,9 @@ function SignalChip({ signal, selected, onToggle }: { signal: BodySignal; select
       }`}
     >
       <span className="block text-sm font-medium text-stone-800">
-        {info.emoji} {info.label}
+        {info.emoji} {tr(info.label)}
       </span>
-      <span className="block text-[11px] text-stone-500">{info.hint}</span>
+      <span className="block text-[11px] text-stone-500">{tr(info.hint)}</span>
     </button>
   )
 }
@@ -57,6 +59,7 @@ export default function BodySignalsSheet({
   onOpenDictionary,
   onClose,
 }: BodySignalsSheetProps) {
+  const { t, tr } = useI18n()
   const verdict = evaluateSignals(message)
   const mood = MOODS[message.mood]
 
@@ -70,16 +73,16 @@ export default function BodySignalsSheet({
   const healthSignals = PARTS.flatMap((part) => SIGNALS_BY_PART[part]).filter(isHealthSignal)
 
   return (
-    <BottomSheet title={`¿Qué viste en ${catName}?`} onClose={onClose}>
+    <BottomSheet title={t.signals.title(catName)} onClose={onClose}>
       <p className="-mt-2 mb-4 text-sm text-stone-500">
-        Agrega detalles de lo que notaste mientras maullaba. Te mostramos las señales que encajan con este sonido.
+        {t.signals.intro}
       </p>
 
       <div className="space-y-4">
         {partsWithSignals.map(({ part, signals }) => (
           <section key={part}>
             <h3 className="mb-1.5 text-sm font-semibold text-stone-800">
-              {BODY_PARTS[part].emoji} {BODY_PARTS[part].label}
+              {BODY_PARTS[part].emoji} {tr(BODY_PARTS[part].label)}
             </h3>
             <div className="flex flex-wrap gap-2">
               {signals.map((signal) => (
@@ -96,8 +99,8 @@ export default function BodySignalsSheet({
 
         {/* Salud: siempre disponible, porque los gatos esconden el dolor */}
         <section>
-          <h3 className="mb-0.5 text-sm font-semibold text-stone-800">🩺 ¿Notaste algo raro?</h3>
-          <p className="mb-1.5 text-[11px] text-stone-500">Los gatos esconden el dolor, incluso pueden ronronear. Estas señales no cambian la emoción.</p>
+          <h3 className="mb-0.5 text-sm font-semibold text-stone-800">{t.signals.healthTitle}</h3>
+          <p className="mb-1.5 text-[11px] text-stone-500">{t.signals.healthIntro}</p>
           <div className="flex flex-wrap gap-2">
             {healthSignals.map((signal) => (
               <SignalChip
@@ -113,19 +116,19 @@ export default function BodySignalsSheet({
 
       {/* Resultado: combina el sonido (IA) con lo que viste (cuerpo) */}
       <div className="mt-5 rounded-2xl bg-stone-50 p-3" aria-live="polite">
-        {verdict.kind === 'none' && <p className="text-sm text-stone-500">Marca lo que viste para afinar la interpretación.</p>}
+        {verdict.kind === 'none' && <p className="text-sm text-stone-500">{t.signals.none}</p>}
         {verdict.kind === 'match' && (
           <div className="flex items-center gap-3">
             <CatFace mood={message.mood} className="size-12 shrink-0" />
             <p className="text-sm text-stone-700">
-              ✅ <b>Coincide.</b> Lo que viste apoya que {catName} está <b>{mood.label.toLowerCase()}</b>.
+              <b>{t.signals.matchTitle}</b> {t.signals.match(tr(mood.label))}
             </p>
           </div>
         )}
         {verdict.kind === 'suggest' && (
           <div>
             <p className="mb-2 text-sm text-stone-700">
-              💡 Lo que viste apunta más a <b>{FAMILIES[verdict.family].label}</b>. ¿Quieres ajustar?
+              {t.signals.suggest(tr(FAMILIES[verdict.family].label))}
             </p>
             <div className="flex flex-wrap gap-2">
               {verdict.moods.map((m) => (
@@ -136,7 +139,7 @@ export default function BodySignalsSheet({
                   className="flex items-center gap-1.5 rounded-full bg-white py-1 pr-3 pl-1 text-sm font-medium text-stone-800 ring-1 ring-stone-200 transition active:scale-95"
                 >
                   <CatFace mood={m} className="size-7" animated={false} />
-                  {MOODS[m].label}
+                  {tr(MOODS[m].label)}
                 </button>
               ))}
             </div>
@@ -147,7 +150,7 @@ export default function BodySignalsSheet({
       {hasHealthSignal(message.bodySignals) && <HealthNotice className="mt-3" />}
 
       <button type="button" onClick={onOpenDictionary} className="mt-4 w-full text-center text-sm font-medium text-orange-600 active:text-orange-800">
-        📖 ¿Quieres saber qué significa cada señal? Abre el diccionario
+        {t.signals.dictionaryLink}
       </button>
 
       <button
@@ -155,7 +158,7 @@ export default function BodySignalsSheet({
         onClick={onClose}
         className="mt-3 w-full rounded-2xl bg-orange-500 py-3.5 font-semibold text-white transition active:scale-[0.98]"
       >
-        Listo
+        {t.common.done}
       </button>
     </BottomSheet>
   )

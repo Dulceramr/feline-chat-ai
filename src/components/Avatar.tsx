@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { AVATARS } from '../data/catProfile'
+import { useI18n } from '../i18n/useI18n'
 import type { Sender } from '../types'
 
 const FALLBACK: Record<Sender, string> = { cat: '🐱', human: '🙋' }
@@ -11,8 +12,9 @@ interface AvatarProps {
 }
 
 export default function Avatar({ sender, className = 'size-8' }: AvatarProps) {
+  const { t } = useI18n()
   const [failed, setFailed] = useState(false)
-  const label = sender === 'cat' ? 'Avatar del gato' : 'Tu avatar'
+  const label = sender === 'cat' ? t.chat.catAvatar : t.chat.yourAvatar
 
   if (failed) {
     return (

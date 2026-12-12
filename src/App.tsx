@@ -14,7 +14,8 @@ import { MenuIcon, SettingsIcon } from './components/Icons'
 import { useAudioRecorder } from './hooks/useAudioRecorder'
 import { useConversations } from './hooks/useConversations'
 import { translateConversation } from './services/translator'
-import { pickCatText } from './data/catVoice'
+import { catSound, catText, pickCatText } from './data/catVoice'
+import { useI18n } from './i18n/useI18n'
 import { allowedCorrections } from './data/moods'
 import { DEFAULT_PROFILE, PERSONALITIES, isPersonality } from './data/catProfile'
 import type { BodySignal, CatMessage, CatProfile, Message, Mood, Phase, ScriptMessage, Sender } from './types'
@@ -38,16 +39,19 @@ function loadProfile(): CatProfile {
   return DEFAULT_PROFILE
 }
 
-const formatTime = (date: Date) => date.toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' })
-
 const visibleLength = (message: ScriptMessage) =>
-  message.sender === 'human' ? message.text.length : message.sound.length + (message.catText?.length ?? 0)
+  message.sender === 'human'
+    ? message.text.length
+    : catSound(message.aiMood, message.soundIndex).sound.es.length +
+      (message.catText ? (catText(message.catText, message.mood, 'es')?.length ?? 0) : 0)
 
 // Tiempo de "Escribiendo..." proporcional al largo del mensaje (entre 0.9s y 2.4s).
 const typingDuration = (message: ScriptMessage) => Math.min(2400, 900 + visibleLength(message) * 22)
 const PAUSE_BETWEEN_MESSAGES_MS = 400
 
 export default function App() {
+  const { lang, t, tr } = useI18n()
+
   // --- Perfil del gato ---------------------------------------------------
   const [profile, setProfile] = useState<CatProfile>(loadProfile)
   const [isSettingsOpen, setIsSettingsOpen] = useState(false)
@@ -96,7 +100,7 @@ export default function App() {
     setTyping(next.sender)
     schedule(() => {
       setTyping(null)
-      updateMessages(conversationId, (prev) => [...prev, { ...next, time: formatTime(new Date()) }])
+      updateMessages(conversationId, (prev) => [...prev, { ...next, at: Date.now() }])
       schedule(() => playMessages(conversationId, rest), PAUSE_BETWEEN_MESSAGES_MS)
     }, typingDuration(next))
   }
@@ -107,13 +111,9 @@ export default function App() {
     setPhase('analyzing')
     setTranslationError(false)
     try {
-      const script = await translateConversation(audioBlob, profile)
-      const now = new Date()
-      const label =
-        durationSec !== null
-          ? `🎙️ Grabación de ${durationSec}s · ${formatTime(now)}`
-          : `🧪 Audio simulado · ${formatTime(now)}`
-      const divider: Message = { id: `divider-${now.getTime()}`, sender: 'system', text: label }
+      const script = await translateConversation(audioBlob, profile, lang)
+      const now = Date.now()
+      const divider: Message = { id: `divider-${now}`, sender: 'system', at: now, durationSec }
       updateMessages(conversationId, (prev) => [...prev, divider])
       setPhase('playing')
       playMessages(conversationId, script)
@@ -219,19 +219,19 @@ export default function App() {
   }
 
   const handleDeleteConversation = (id: string) => {
-    if (window.confirm('¿Borrar esta conversación del historial?')) remove(id)
+    if (window.confirm(t.app.confirmDelete)) remove(id)
   }
 
   const isBusy = phase !== 'idle'
   const personality = PERSONALITIES[profile.personality]
   const statusText =
     phase === 'recording'
-      ? 'escuchando...'
+      ? t.app.statusListening
       : phase === 'analyzing'
-        ? 'analizando maullidos...'
+        ? t.app.statusAnalyzing
         : typing === 'cat'
-          ? 'maullando...'
-          : `${personality.emoji} ${personality.label}`
+          ? t.app.statusMeowing
+          : `${personality.emoji} ${tr(personality.label)}`
 
   const historyList = (
     <ConversationList
@@ -258,7 +258,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setIsMenuOpen(true)}
-              aria-label="Abrir menú"
+              aria-label={t.app.openMenu}
               className="-ml-1 rounded-full p-2 transition active:bg-white/20 lg:hidden"
             >
               <MenuIcon className="size-6" />
@@ -271,7 +271,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setIsSettingsOpen(true)}
-              aria-label="Perfil del gato"
+              aria-label={t.app.catProfile}
               className="rounded-full p-2 transition active:bg-white/20"
             >
               <SettingsIcon className="size-5" />
@@ -287,15 +287,9 @@ export default function App() {
                 <CatFace mood="greeting" className="size-24" />
                 <span className="text-4xl">💬</span>
               </div>
-              <h2 className="text-lg font-bold text-stone-800">Conversa con {profile.name}</h2>
-              <p className="mt-1 text-sm text-stone-500">
-                Pulsa <b>Start Recording</b>, dile algo a tu gato y deja que maúlle. Al terminar,
-                pulsa <b>Stop &amp; Translate</b>: la IA analiza duración, intensidad y tono de cada
-                maullido.
-              </p>
-              <p className="mt-4 text-xs text-stone-400">
-                Es una interpretación lúdica basada en señales reales, no una traducción literal.
-              </p>
+              <h2 className="text-lg font-bold text-stone-800">{t.app.emptyTitle(profile.name)}</h2>
+              <p className="mt-1 text-sm text-stone-500">{t.app.emptyBody(t.recorder.start, t.recorder.stop)}</p>
+              <p className="mt-4 text-xs text-stone-400">{t.app.emptyDisclaimer}</p>
             </div>
           ) : (
             <div className="mx-auto max-w-3xl space-y-4">

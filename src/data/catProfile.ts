@@ -1,15 +1,15 @@
-import type { CatProfile, Personality, Sender } from '../types'
+import type { CatProfile, L10n, Personality, Sender } from '../types'
 
 export interface PersonalityInfo {
-  label: string
+  label: L10n
   emoji: string
-  description: string
+  description: L10n
 }
 
 export const PERSONALITIES: Record<Personality, PersonalityInfo> = {
-  sassy: { label: 'Sassy / Dramático', emoji: '💅', description: 'Todo es una tragedia griega.' },
-  needy: { label: 'Needy / Tierno', emoji: '🥺', description: 'Te ama. Demasiado. Siempre.' },
-  normal: { label: 'Normal', emoji: '🐱', description: 'Un gato razonable (dentro de lo posible).' },
+  sassy: { label: { es: 'Sassy / Dramático', en: 'Sassy / Dramatic' }, emoji: '💅', description: { es: 'Todo es una tragedia griega.', en: 'Everything is a Greek tragedy.' } },
+  needy: { label: { es: 'Needy / Tierno', en: 'Needy / Sweet' }, emoji: '🥺', description: { es: 'Te ama. Demasiado. Siempre.', en: 'Loves you. Too much. Always.' } },
+  normal: { label: { es: 'Normal', en: 'Normal' }, emoji: '🐱', description: { es: 'Un gato razonable (dentro de lo posible).', en: 'A reasonable cat (as far as possible).' } },
 }
 
 export const isPersonality = (value: unknown): value is Personality =>
