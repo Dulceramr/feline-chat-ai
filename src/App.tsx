@@ -5,6 +5,7 @@ import ChatMessage from './components/ChatMessage'
 import ConversationList from './components/ConversationList'
 import Drawer from './components/Drawer'
 import RecorderBar from './components/RecorderBar'
+import BodyDictionarySheet from './components/BodyDictionarySheet'
 import BodySignalsSheet from './components/BodySignalsSheet'
 import MoodInfoSheet from './components/MoodInfoSheet'
 import SettingsModal from './components/SettingsModal'
@@ -54,6 +55,7 @@ export default function App() {
   // --- Chat --------------------------------------------------------------
   const { conversations, activeId, messages, updateMessages, startNew, open, remove } = useConversations()
   const [isMenuOpen, setIsMenuOpen] = useState(false)
+  const [isDictionaryOpen, setIsDictionaryOpen] = useState(false)
   const [typing, setTyping] = useState<Sender | null>(null)
   const [infoMessageId, setInfoMessageId] = useState<string | null>(null)
   const [signalsMessageId, setSignalsMessageId] = useState<string | null>(null)
@@ -191,6 +193,14 @@ export default function App() {
 
   // --- Historial -------------------------------------------------------------
   const closeMenu = useCallback(() => setIsMenuOpen(false), [])
+  const closeDictionary = useCallback(() => setIsDictionaryOpen(false), [])
+
+  /** El diccionario se abre desde el menú o desde la hoja del botón +. */
+  const openDictionary = () => {
+    setIsMenuOpen(false)
+    setSignalsMessageId(null)
+    setIsDictionaryOpen(true)
+  }
 
   const resetOverlays = () => {
     setInfoMessageId(null)
@@ -232,6 +242,7 @@ export default function App() {
       onNew={handleNewConversation}
       onOpen={handleOpenConversation}
       onDelete={handleDeleteConversation}
+      onOpenDictionary={openDictionary}
     />
   )
 
@@ -322,9 +333,12 @@ export default function App() {
             catName={profile.name}
             onToggleSignal={handleToggleSignal}
             onMoodChange={handleMoodChange}
+            onOpenDictionary={openDictionary}
             onClose={closeSignals}
           />
         )}
+
+        {isDictionaryOpen && <BodyDictionarySheet onClose={closeDictionary} />}
 
         {isSettingsOpen && (
           <SettingsModal profile={profile} onSave={handleSaveProfile} onClose={closeSettings} />

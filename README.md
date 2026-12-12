@@ -32,10 +32,11 @@ npm run lint
      - cómo sonó el maullido: *"Miaaaau"*, *"Mrrp! 🎶"*, *"Grrrr... ¡MRAOOOW!"*
      - a veces, un texto corto "escrito por el gato": *te quiero ❤️😘*, *tengo hambre ☹️😩*, *mmmm grrr 😠*
      - la etiqueta de la emoción: `🤖 Hambriento`
-   - **+** abre "¿Qué viste?": el humano marca lenguaje corporal (ojos, orejas, cola, cuerpo). La app
-     lo combina con el sonido: ✅ coincide, 💡 sugiere ajustar dentro del rango permitido, o 🤔 avisa
-     que no coincide (sin cambiar nada). Algunas señales (ojos entrecerrados, postura encorvada) muestran
-     el aviso de salud.
+   - **+** abre "¿Qué viste?": el humano agrega detalles de lenguaje corporal (ojos, orejas, cola,
+     cuerpo). **Sólo se ofrecen señales coherentes con el sonido** (las del rango de familias permitido),
+     y la app responde ✅ coincide o 💡 sugiere ajustar dentro de ese rango. Las señales de salud (ojos
+     entrecerrados y tensos, postura encorvada) siempre están disponibles en una sección aparte, porque los
+     gatos esconden el dolor; no cambian la emoción, sólo muestran el aviso de salud.
    - **ⓘ** abre el detalle: lo que midió la IA (duración, intensidad, tono) explicado en lenguaje
      sencillo, la señal real en la que se basa, la confianza y la familia emocional.
 4. **✏️ Edit mood** → el humano ajusta la emoción. El menú sólo ofrece la familia que detectó la IA
@@ -70,7 +71,9 @@ indicadores de dolor (Feline Grimace Scale, Evangelista et al. 2019). Ver `src/d
 consultar al veterinario si el sonido es nuevo o se repite, aclara que la app no diagnostica, y en esa
 familia el gato no "escribe" textos en broma.
 
-6. **☰ Historial** → cada conversación se guarda automáticamente en el navegador (`localStorage`, sólo
+6. **📖 Diccionario corporal** (en el menú ☰ y desde la hoja del +) → todas las señales, con buscador,
+   filtro por parte del cuerpo y, para cada una: qué puede significar, matices de contexto y qué hacer.
+7. **☰ Historial** → cada conversación se guarda automáticamente en el navegador (`localStorage`, sólo
    texto, máximo 50). Desde el menú puedes empezar una nueva, abrir una anterior o borrarla.
    En iPad horizontal y escritorio el historial queda fijo a la izquierda; en teléfono y iPad vertical
    se abre con ☰.
@@ -89,12 +92,13 @@ src/
 ├── services/translator.ts     # 👉 Punto de integración con la IA (hoy: mock)
 ├── data/
 │   ├── moods.ts               # Emociones, familias, vecinas y correctionGroups()
-│   ├── bodySignals.ts         # Señales del cuerpo (+) y evaluateSignals()
+│   ├── bodySignals.ts         # Señales del cuerpo, diccionario y evaluateSignals()
 │   ├── catVoice.ts            # Sonidos por emoción (+ acústica y señal) y textos por personalidad
 │   └── catProfile.ts          # Personalidades, perfil por defecto, avatares DiceBear
 └── components/
     ├── CatFace.tsx            # Cara de gato SVG animada (una por emoción)
     ├── BodySignalsSheet.tsx   # Hoja "¿Qué viste?" del botón +
+    ├── BodyDictionarySheet.tsx # Diccionario corporal con buscador
     ├── ConversationList.tsx   # Historial (menú ☰ y barra lateral en iPad)
     ├── Drawer.tsx             # Menú lateral
     ├── Avatar.tsx             # DiceBear con fallback a emoji offline

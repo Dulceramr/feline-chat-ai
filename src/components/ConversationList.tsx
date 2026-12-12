@@ -13,6 +13,7 @@ interface ConversationListProps {
   onNew: () => void
   onOpen: (id: string) => void
   onDelete: (id: string) => void
+  onOpenDictionary: () => void
 }
 
 function lastCatMessage(conversation: Conversation): CatMessage | undefined {
@@ -20,7 +21,16 @@ function lastCatMessage(conversation: Conversation): CatMessage | undefined {
 }
 
 /** Lista del historial: botón de nueva conversación + conversaciones guardadas. */
-export default function ConversationList({ conversations, activeId, catName, disabled, onNew, onOpen, onDelete }: ConversationListProps) {
+export default function ConversationList({
+  conversations,
+  activeId,
+  catName,
+  disabled,
+  onNew,
+  onOpen,
+  onDelete,
+  onOpenDictionary,
+}: ConversationListProps) {
   return (
     <div className="flex h-full flex-col">
       <div className="px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-3">
@@ -32,6 +42,13 @@ export default function ConversationList({ conversations, activeId, catName, dis
           className="flex w-full items-center justify-center gap-2 rounded-2xl bg-orange-500 py-3 font-semibold text-white transition active:scale-[0.98] disabled:opacity-40"
         >
           <span className="text-lg leading-none">+</span> Nueva conversación
+        </button>
+        <button
+          type="button"
+          onClick={onOpenDictionary}
+          className="mt-2 flex w-full items-center justify-center gap-2 rounded-2xl bg-orange-50 py-2.5 font-semibold text-orange-700 ring-1 ring-orange-200 transition active:scale-[0.98]"
+        >
+          📖 Diccionario corporal
         </button>
       </div>
 
