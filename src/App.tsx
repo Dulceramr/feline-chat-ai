@@ -109,7 +109,7 @@ export default function App() {
       const now = new Date()
       const label =
         durationSec !== null
-          ? `🎙️ Grabación de ${durationSec}s · ${formatTime(now)} · demo simulada`
+          ? `🎙️ Grabación de ${durationSec}s · ${formatTime(now)}`
           : `🧪 Audio simulado · ${formatTime(now)}`
       const divider: Message = { id: `divider-${now.getTime()}`, sender: 'system', text: label }
       updateMessages(conversationId, (prev) => [...prev, divider])
@@ -284,9 +284,6 @@ export default function App() {
               </p>
               <p className="mt-4 text-xs text-stone-400">
                 Es una interpretación lúdica basada en señales reales, no una traducción literal.
-              </p>
-              <p className="mt-2 rounded-full bg-amber-100 px-3 py-1 text-[11px] font-medium text-amber-800">
-                🧪 Modo demo: por ahora la conversación es simulada
               </p>
             </div>
           ) : (
