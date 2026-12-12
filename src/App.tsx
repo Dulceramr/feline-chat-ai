@@ -9,35 +9,21 @@ import BodyDictionarySheet from './components/BodyDictionarySheet'
 import BodySignalsSheet from './components/BodySignalsSheet'
 import MoodInfoSheet from './components/MoodInfoSheet'
 import SettingsModal from './components/SettingsModal'
+import CatSwitcherSheet from './components/CatSwitcherSheet'
+import { CoatContext } from './components/coatContext'
 import TypingIndicator from './components/TypingIndicator'
 import { MenuIcon, SettingsIcon } from './components/Icons'
 import { useAudioRecorder } from './hooks/useAudioRecorder'
 import { useConversations } from './hooks/useConversations'
+import { useCats } from './hooks/useCats'
 import { translateConversation } from './services/translator'
 import { catSound, catText, pickCatText } from './data/catVoice'
 import { useI18n } from './i18n/useI18n'
 import { allowedCorrections } from './data/moods'
-import { DEFAULT_PROFILE, PERSONALITIES, isPersonality } from './data/catProfile'
+import { ALL_COATS, PERSONALITIES } from './data/catProfile'
 import type { BodySignal, CatMessage, CatProfile, Message, Mood, Phase, ScriptMessage, Sender } from './types'
 
-const PROFILE_KEY = 'feline-chat:profile'
-
-/** Lee el perfil guardado, validando lo que venga de localStorage. */
-function loadProfile(): CatProfile {
-  try {
-    const saved: unknown = JSON.parse(localStorage.getItem(PROFILE_KEY) ?? 'null')
-    if (saved && typeof saved === 'object') {
-      const { name, personality } = saved as Record<string, unknown>
-      return {
-        name: typeof name === 'string' && name.trim() ? name : DEFAULT_PROFILE.name,
-        personality: isPersonality(personality) ? personality : DEFAULT_PROFILE.personality,
-      }
-    }
-  } catch {
-    // JSON inválido: usamos el perfil por defecto.
-  }
-  return DEFAULT_PROFILE
-}
+type CatDraft = Omit<CatProfile, 'id'>
 
 const visibleLength = (message: ScriptMessage) =>
   message.sender === 'human'
@@ -52,12 +38,16 @@ const PAUSE_BETWEEN_MESSAGES_MS = 400
 export default function App() {
   const { lang, t, tr } = useI18n()
 
-  // --- Perfil del gato ---------------------------------------------------
-  const [profile, setProfile] = useState<CatProfile>(loadProfile)
-  const [isSettingsOpen, setIsSettingsOpen] = useState(false)
+  // --- Gatos ---------------------------------------------------------------
+  const cats = useCats()
+  const profile = cats.activeCat
+  const [settingsMode, setSettingsMode] = useState<'edit' | 'new' | null>(null)
+  const [isCatSwitcherOpen, setIsCatSwitcherOpen] = useState(false)
 
   // --- Chat --------------------------------------------------------------
-  const { conversations, activeId, messages, updateMessages, startNew, open, remove } = useConversations()
+  const { conversations, activeId, messages, updateMessages, startNew, open, remove, removeForCat } = useConversations(
+    profile.id,
+  )
   const [isMenuOpen, setIsMenuOpen] = useState(false)
   const [isDictionaryOpen, setIsDictionaryOpen] = useState(false)
   const [typing, setTyping] = useState<Sender | null>(null)
@@ -72,10 +62,6 @@ export default function App() {
 
   const timeoutsRef = useRef<ReturnType<typeof setTimeout>[]>([])
   const chatEndRef = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    localStorage.setItem(PROFILE_KEY, JSON.stringify(profile))
-  }, [profile])
 
   // Auto-scroll al último mensaje o al indicador de "Escribiendo...".
   useEffect(() => {
@@ -164,12 +150,49 @@ export default function App() {
     )
   }
 
-  const handleSaveProfile = (next: CatProfile) => {
-    setProfile(next)
-    setIsSettingsOpen(false)
+  // --- Varios gatos ----------------------------------------------------------
+  /** Borrador para un gato nuevo: el primer color de pelo que nadie usa todavía. */
+  const newCatDraft = (): CatDraft => ({
+    name: '',
+    personality: 'normal',
+    coat: ALL_COATS.find((coat) => !cats.cats.some((cat) => cat.coat === coat)) ?? 'orange',
+  })
+
+  const handleSelectCat = (id: string) => {
+    setIsCatSwitcherOpen(false)
+    if (id === profile.id) return
+    cats.select(id)
+    startNew()
+    resetOverlays()
   }
 
-  const closeSettings = useCallback(() => setIsSettingsOpen(false), [])
+  const handleAddCat = () => {
+    setIsCatSwitcherOpen(false)
+    setSettingsMode('new')
+  }
+
+  const handleSaveCat = (draft: CatDraft) => {
+    if (settingsMode === 'new') {
+      cats.add(draft)
+      startNew()
+      resetOverlays()
+    } else {
+      cats.update({ ...draft, id: profile.id })
+    }
+    setSettingsMode(null)
+  }
+
+  const handleDeleteCat = () => {
+    if (!window.confirm(t.settings.confirmDelete(profile.name))) return
+    removeForCat(profile.id)
+    cats.remove(profile.id)
+    startNew()
+    resetOverlays()
+    setSettingsMode(null)
+  }
+
+  const closeSettings = useCallback(() => setSettingsMode(null), [])
+  const closeCatSwitcher = useCallback(() => setIsCatSwitcherOpen(false), [])
   const closeInfo = useCallback(() => setInfoMessageId(null), [])
   const closeSignals = useCallback(() => setSignalsMessageId(null), [])
 
@@ -247,6 +270,7 @@ export default function App() {
   )
 
   return (
+    <CoatContext.Provider value={profile.coat}>
     <div className="flex h-dvh bg-white">
       {/* iPad horizontal / escritorio: historial fijo a la izquierda */}
       <aside className="hidden w-80 shrink-0 border-r border-stone-200 bg-stone-50 lg:block">{historyList}</aside>
@@ -263,15 +287,31 @@ export default function App() {
             >
               <MenuIcon className="size-6" />
             </button>
-            <Avatar sender="cat" className="size-10 text-xl" />
-            <div className="min-w-0 flex-1">
-              <h1 className="truncate text-base leading-tight font-bold">{profile.name}</h1>
-              <p className="truncate text-xs text-orange-100">{statusText}</p>
-            </div>
+            {/* Tocar el gato abre la lista para cambiar de gato o agregar otro */}
             <button
               type="button"
-              onClick={() => setIsSettingsOpen(true)}
-              aria-label={t.app.catProfile}
+              onClick={() => setIsCatSwitcherOpen(true)}
+              disabled={isBusy}
+              aria-label={`${profile.name} · ${t.cats.switch}`}
+              className="-my-1 flex min-w-0 flex-1 items-center gap-3 rounded-2xl py-1 pr-2 text-left transition active:bg-white/15"
+            >
+              <Avatar sender="cat" className="size-10" />
+              <span className="min-w-0 flex-1">
+                <span className="flex items-center gap-1">
+                  <span className="truncate text-base leading-tight font-bold">{profile.name}</span>
+                  {!isBusy && (
+                    <span className="text-xs text-orange-100" aria-hidden="true">
+                      ▾
+                    </span>
+                  )}
+                </span>
+                <span className="block truncate text-xs text-orange-100">{statusText}</span>
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setSettingsMode('edit')}
+              aria-label={t.cats.edit(profile.name)}
               className="rounded-full p-2 transition active:bg-white/20"
             >
               <SettingsIcon className="size-5" />
@@ -334,12 +374,31 @@ export default function App() {
 
         {isDictionaryOpen && <BodyDictionarySheet onClose={closeDictionary} />}
 
-        {isSettingsOpen && (
-          <SettingsModal profile={profile} onSave={handleSaveProfile} onClose={closeSettings} />
+        {isCatSwitcherOpen && (
+          <CatSwitcherSheet
+            cats={cats.cats}
+            activeId={profile.id}
+            onSelect={handleSelectCat}
+            onAdd={handleAddCat}
+            onClose={closeCatSwitcher}
+          />
+        )}
+
+        {settingsMode && (
+          <SettingsModal
+            key={settingsMode === 'new' ? 'new' : profile.id}
+            mode={settingsMode}
+            initial={settingsMode === 'new' ? newCatDraft() : profile}
+            canDelete={cats.cats.length > 1}
+            onSave={handleSaveCat}
+            onDelete={handleDeleteCat}
+            onClose={closeSettings}
+          />
         )}
       </div>
 
       {isMenuOpen && <Drawer onClose={closeMenu}>{historyList}</Drawer>}
     </div>
+    </CoatContext.Provider>
   )
 }

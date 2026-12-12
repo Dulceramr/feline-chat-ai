@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Conversation, Message } from '../types'
 
 // v2: los mensajes guardan referencias (índices) en vez de textos, para poder
@@ -16,18 +16,22 @@ const isConversation = (value: unknown): value is Conversation => {
   return typeof c.id === 'string' && typeof c.createdAt === 'number' && typeof c.updatedAt === 'number' && Array.isArray(c.messages)
 }
 
-function loadConversations(): Conversation[] {
+/** `fallbackCatId`: conversaciones de antes de tener varios gatos, que pasan al primer gato. */
+function loadConversations(fallbackCatId: string): Conversation[] {
   try {
     localStorage.removeItem(LEGACY_KEY)
     const saved: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '[]')
-    return Array.isArray(saved) ? saved.filter(isConversation) : []
+    if (!Array.isArray(saved)) return []
+    return saved
+      .filter(isConversation)
+      .map((c) => (typeof c.catId === 'string' && c.catId ? c : { ...c, catId: fallbackCatId }))
   } catch {
     return []
   }
 }
 
 export interface ConversationStore {
-  /** Historial, de la más reciente a la más antigua. */
+  /** Historial del gato activo, de la más reciente a la más antigua. */
   conversations: Conversation[]
   activeId: string
   /** Mensajes de la conversación activa (vacío si es nueva). */
@@ -41,29 +45,42 @@ export interface ConversationStore {
   startNew: () => void
   open: (id: string) => void
   remove: (id: string) => void
+  /** Borra todas las conversaciones de un gato (al borrar ese gato). */
+  removeForCat: (catId: string) => void
 }
 
-export function useConversations(): ConversationStore {
-  const [conversations, setConversations] = useState<Conversation[]>(loadConversations)
+export function useConversations(activeCatId: string): ConversationStore {
+  const [all, setAll] = useState<Conversation[]>(() => loadConversations(activeCatId))
   const [activeId, setActiveId] = useState<string>(newId)
+  // Una conversación nueva se asigna al gato activo cuando recibe su primer mensaje.
+  const catIdRef = useRef(activeCatId)
+  useEffect(() => {
+    catIdRef.current = activeCatId
+  }, [activeCatId])
 
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(conversations))
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(all))
     } catch (err) {
       // Almacenamiento lleno o bloqueado (p. ej. modo privado): la app sigue funcionando sin historial.
       console.warn('No se pudo guardar el historial', err)
     }
-  }, [conversations])
+  }, [all])
 
   const updateMessages = useCallback((id: string, updater: (prev: Message[]) => Message[]) => {
-    setConversations((prev) => {
+    setAll((prev) => {
       const existing = prev.find((c) => c.id === id)
       const messages = updater(existing?.messages ?? [])
       const others = prev.filter((c) => c.id !== id)
       if (messages.length === 0) return others
       const now = Date.now()
-      const updated: Conversation = { id, createdAt: existing?.createdAt ?? now, updatedAt: now, messages }
+      const updated: Conversation = {
+        id,
+        catId: existing?.catId ?? catIdRef.current,
+        createdAt: existing?.createdAt ?? now,
+        updatedAt: now,
+        messages,
+      }
       return [updated, ...others].slice(0, MAX_CONVERSATIONS)
     })
   }, [])
@@ -73,15 +90,18 @@ export function useConversations(): ConversationStore {
 
   const remove = useCallback(
     (id: string) => {
-      setConversations((prev) => prev.filter((c) => c.id !== id))
+      setAll((prev) => prev.filter((c) => c.id !== id))
       if (id === activeId) setActiveId(newId())
     },
     [activeId],
   )
 
-  const messages = conversations.find((c) => c.id === activeId)?.messages ?? []
+  const removeForCat = useCallback((catId: string) => setAll((prev) => prev.filter((c) => c.catId !== catId)), [])
 
-  return { conversations, activeId, messages, updateMessages, startNew, open, remove }
+  const conversations = all.filter((c) => c.catId === activeCatId)
+  const messages = all.find((c) => c.id === activeId)?.messages ?? []
+
+  return { conversations, activeId, messages, updateMessages, startNew, open, remove, removeForCat }
 }
 
 /** Título de la conversación: lo primero que dijo el humano (o `fallback`). */

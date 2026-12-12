@@ -64,9 +64,14 @@ export type L10n = Record<Lang, string>
 
 export type Sender = 'human' | 'cat'
 
+/** Color de pelo: sirve para distinguir a cada gato de un vistazo. */
+export type Coat = 'orange' | 'gray' | 'black' | 'white' | 'cream' | 'tabby' | 'calico'
+
 export interface CatProfile {
+  id: string
   name: string
   personality: Personality
+  coat: Coat
 }
 
 export type Intensity = 'low' | 'medium' | 'high'
@@ -140,6 +145,8 @@ export type AppError = RecorderError | 'translation'
 /** Una conversación guardada en el historial. */
 export interface Conversation {
   id: string
+  /** Gato con el que fue la conversación. */
+  catId: string
   createdAt: number
   updatedAt: number
   messages: Message[]

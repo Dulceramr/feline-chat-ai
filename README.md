@@ -77,6 +77,11 @@ familia el gato no "escribe" textos en broma.
    texto, máximo 50). Desde el menú puedes empezar una nueva, abrir una anterior o borrarla.
    En iPad horizontal y escritorio el historial queda fijo a la izquierda; en teléfono y iPad vertical
    se abre con ☰.
+9. **🐱🐱 Varios gatos** → tocando el nombre del gato arriba se abre "Tus gatos": cambiar de gato o
+   agregar otro. Cada gato tiene nombre, personalidad, **color de pelo** (la carita animada se dibuja
+   con ese color: naranja, gris, negro, blanco, crema, atigrado o tricolor) y su propio historial.
+   Borrar un gato borra sus conversaciones. El perfil único de versiones anteriores pasa a ser el
+   primer gato, con su historial.
 8. **🌐 Español / English** → el idioma se elige en ⚙️ Perfil y se aplica al instante. La primera vez
    se detecta el idioma del dispositivo. Los mensajes guardan referencias (qué sonido, qué texto del
    gato) en vez de frases, así que todo el historial se re-traduce al cambiar de idioma; sólo lo que
@@ -96,7 +101,8 @@ src/
 │   └── useI18n.ts             # useI18n(): t (textos), tr (datos { es, en }), time, date
 ├── hooks/
 │   ├── useAudioRecorder.ts    # MediaRecorder + AnalyserNode (onda), temporizador, errores
-│   └── useConversations.ts    # Historial de conversaciones en localStorage
+│   ├── useCats.ts             # Varios gatos (perfil, color de pelo) y gato activo
+│   └── useConversations.ts    # Historial por gato en localStorage
 ├── services/translator.ts     # 👉 Punto de integración con la IA (hoy: mock)
 ├── data/
 │   ├── moods.ts               # Emociones, familias, vecinas y correctionGroups()

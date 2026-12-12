@@ -1,5 +1,7 @@
-import { useId, type CSSProperties } from 'react'
-import type { Mood } from '../types'
+import { useContext, useId, type CSSProperties } from 'react'
+import { COATS, type CoatPalette } from '../data/catProfile'
+import type { Coat, Mood } from '../types'
+import { CoatContext } from './coatContext'
 
 // Cara de gato dibujada en SVG. Cada emoción usa señales reales del lenguaje
 // corporal felino: orejas, pupilas, párpados, bigotes y boca.
@@ -58,10 +60,6 @@ const EAR_TRANSFORM: Record<Ears, string> = {
 }
 const WHISKER_ROTATION: Record<Whiskers, number> = { forward: 12, relaxed: 0, back: -18 }
 
-const FUR = '#f5a54a'
-const FUR_DARK = '#d9822b'
-const FUR_LIGHT = '#fde3bd'
-const LINE = '#5b3412'
 
 /** Transforma un elemento SVG alrededor de un punto (en unidades del viewBox). */
 const around = (x: number, y: number, transform: string): CSSProperties => ({
@@ -71,18 +69,18 @@ const around = (x: number, y: number, transform: string): CSSProperties => ({
   transition: 'transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1)',
 })
 
-function Ear({ ears }: { ears: Ears }) {
+function Ear({ ears, coat, fill }: { ears: Ears; coat: CoatPalette; fill: string }) {
   return (
     <g style={around(28, 36, EAR_TRANSFORM[ears])}>
-      <path d="M14 46 L42 26 L13 6 Z" fill={FUR} stroke={FUR_DARK} strokeWidth="1.5" strokeLinejoin="round" />
+      <path d="M14 46 L42 26 L13 6 Z" fill={fill} stroke={coat.dark} strokeWidth="1.5" strokeLinejoin="round" />
       <path d="M19 40 L36 29 L18 14 Z" fill="#f6a5b4" />
     </g>
   )
 }
 
-function Whiskers({ whiskers }: { whiskers: Whiskers }) {
+function Whiskers({ whiskers, line }: { whiskers: Whiskers; line: string }) {
   return (
-    <g style={around(30, 68, `rotate(${WHISKER_ROTATION[whiskers]}deg)`)} stroke={LINE} strokeWidth="1" strokeLinecap="round" opacity="0.7">
+    <g style={around(30, 68, `rotate(${WHISKER_ROTATION[whiskers]}deg)`)} stroke={line} strokeWidth="1" strokeLinecap="round" opacity="0.7">
       <path d="M30 66 L6 61" />
       <path d="M30 68.5 L5 68.5" />
       <path d="M30 71 L7 76" />
@@ -94,12 +92,13 @@ interface EyeProps {
   cx: number
   clipId: string
   config: FaceConfig
+  coat: CoatPalette
   /** -1 para el ojo derecho (refleja la inclinación). */
   side: 1 | -1
   blinkDelay: string
 }
 
-function Eye({ cx, clipId, config, side, blinkDelay }: EyeProps) {
+function Eye({ cx, clipId, config, coat, side, blinkDelay }: EyeProps) {
   const cy = 54
   const lidStyle = (level: number): CSSProperties => ({
     transform: `rotate(${config.lidTilt * side}deg) scaleY(${level})`,
@@ -114,7 +113,7 @@ function Eye({ cx, clipId, config, side, blinkDelay }: EyeProps) {
         <ellipse cx={cx} cy={cy} rx="8" ry="7.5" />
       </clipPath>
       <g clipPath={`url(#${clipId})`}>
-        <ellipse cx={cx} cy={cy} rx="8" ry="7.5" fill="#c4d94e" />
+        <ellipse cx={cx} cy={cy} rx="8" ry="7.5" fill={coat.iris} />
         <ellipse
           cx={cx}
           cy={cy}
@@ -125,16 +124,16 @@ function Eye({ cx, clipId, config, side, blinkDelay }: EyeProps) {
         />
         <circle cx={cx + 2.6} cy={cy - 3} r="1.7" fill="white" />
         {/* Párpado según la emoción */}
-        <rect x={cx - 10} y={cy - 9} width="20" height="18" fill={FUR} style={lidStyle(config.lid)} />
+        <rect x={cx - 10} y={cy - 9} width="20" height="18" fill={coat.fur} style={lidStyle(config.lid)} />
         {/* Parpadeo ocasional */}
-        <rect x={cx - 10} y={cy - 9} width="20" height="18" fill={FUR} className="cat-blink" style={{ animationDelay: blinkDelay }} />
+        <rect x={cx - 10} y={cy - 9} width="20" height="18" fill={coat.fur} className="cat-blink" style={{ animationDelay: blinkDelay }} />
       </g>
       {/* Contorno: se oculta durante el parpadeo y aparece la línea del ojo cerrado */}
-      <ellipse cx={cx} cy={cy} rx="8" ry="7.5" fill="none" stroke={LINE} strokeWidth="1.2" className="cat-blink-open" style={{ animationDelay: blinkDelay }} />
+      <ellipse cx={cx} cy={cy} rx="8" ry="7.5" fill="none" stroke={coat.line} strokeWidth="1.2" className="cat-blink-open" style={{ animationDelay: blinkDelay }} />
       <path
         d={`M${cx - 7.5} ${cy + 0.5} Q${cx} ${cy + 5} ${cx + 7.5} ${cy + 0.5}`}
         fill="none"
-        stroke={LINE}
+        stroke={coat.line}
         strokeWidth="1.4"
         strokeLinecap="round"
         className="cat-blink-closed"
@@ -144,8 +143,8 @@ function Eye({ cx, clipId, config, side, blinkDelay }: EyeProps) {
   )
 }
 
-function MouthShape({ mouth }: { mouth: Mouth }) {
-  const stroke = { stroke: LINE, strokeWidth: 1.4, strokeLinecap: 'round' as const, fill: 'none' }
+function MouthShape({ mouth, line }: { mouth: Mouth; line: string }) {
+  const stroke = { stroke: line, strokeWidth: 1.4, strokeLinecap: 'round' as const, fill: 'none' }
   switch (mouth) {
     case 'smile':
       return <path d="M50 67.5 L50 70.5 M43 70 Q46.5 74.5 50 70.5 Q53.5 74.5 57 70" {...stroke} />
@@ -183,9 +182,13 @@ interface CatFaceProps {
   className?: string
   /** Con `false` se dibuja quieto (p. ej. si el usuario prefiere menos movimiento). */
   animated?: boolean
+  /** Color de pelo; por defecto, el del gato activo. */
+  coat?: Coat
 }
 
-export default function CatFace({ mood, className = 'size-14', animated = true }: CatFaceProps) {
+export default function CatFace({ mood, className = 'size-14', animated = true, coat: coatProp }: CatFaceProps) {
+  const activeCoat = useContext(CoatContext)
+  const palette = COATS[coatProp ?? activeCoat]
   const config = FACES[mood]
   const id = useId().replace(/[^a-zA-Z0-9_-]/g, '')
   // Retraso pseudoaleatorio y estable por instancia, para que no parpadeen todos a la vez.
@@ -196,19 +199,38 @@ export default function CatFace({ mood, className = 'size-14', animated = true }
     <svg viewBox="0 0 100 100" className={`overflow-visible ${className}`} aria-hidden="true">
       <g className={motionClass} style={{ transformOrigin: '50px 90px', transformBox: 'view-box' }}>
         {/* Orejas (la derecha es el reflejo de la izquierda) */}
-        <Ear ears={config.ears} />
+        <Ear ears={config.ears} coat={palette} fill={palette.ears?.[0] ?? palette.fur} />
         <g transform="translate(100 0) scale(-1 1)">
-          <Ear ears={config.ears} />
+          <Ear ears={config.ears} coat={palette} fill={palette.ears?.[1] ?? palette.fur} />
         </g>
 
         {/* Cabeza */}
-        <ellipse cx="50" cy="57" rx="38" ry="33" fill={FUR} stroke={FUR_DARK} strokeWidth="1.5" />
-        <path d="M44 27 L46 36 M50 25 L50 36 M56 27 L54 36" stroke={FUR_DARK} strokeWidth="2.6" strokeLinecap="round" />
-        <ellipse cx="44" cy="71" rx="8" ry="6" fill={FUR_LIGHT} />
-        <ellipse cx="56" cy="71" rx="8" ry="6" fill={FUR_LIGHT} />
+        <clipPath id={`${id}-head`}>
+          <ellipse cx="50" cy="57" rx="38" ry="33" />
+        </clipPath>
+        <ellipse cx="50" cy="57" rx="38" ry="33" fill={palette.fur} />
+        {palette.patches && (
+          <g clipPath={`url(#${id}-head)`}>
+            {palette.patches.map((patch) => (
+              <path key={patch.d} d={patch.d} fill={patch.color} />
+            ))}
+          </g>
+        )}
+        <ellipse cx="50" cy="57" rx="38" ry="33" fill="none" stroke={palette.dark} strokeWidth="1.5" />
+        <path d="M44 27 L46 36 M50 25 L50 36 M56 27 L54 36" stroke={palette.dark} strokeWidth="2.6" strokeLinecap="round" />
+        {palette.stripes && (
+          <path
+            d="M13 52 L24 54 M14 60 L24 60 M87 52 L76 54 M86 60 L76 60 M38 30 L40 36 M62 30 L60 36"
+            stroke={palette.dark}
+            strokeWidth="2.4"
+            strokeLinecap="round"
+          />
+        )}
+        <ellipse cx="44" cy="71" rx="8" ry="6" fill={palette.light} />
+        <ellipse cx="56" cy="71" rx="8" ry="6" fill={palette.light} />
 
-        <Eye cx={36} clipId={`${id}-l`} config={config} side={1} blinkDelay={blinkDelay} />
-        <Eye cx={64} clipId={`${id}-r`} config={config} side={-1} blinkDelay={blinkDelay} />
+        <Eye cx={36} clipId={`${id}-l`} config={config} coat={palette} side={1} blinkDelay={blinkDelay} />
+        <Eye cx={64} clipId={`${id}-r`} config={config} coat={palette} side={-1} blinkDelay={blinkDelay} />
 
         {config.blush && (
           <g fill="#f472b6" opacity="0.35">
@@ -221,10 +243,10 @@ export default function CatFace({ mood, className = 'size-14', animated = true }
 
         {/* Nariz, boca y bigotes */}
         <path d="M46.5 63.5 L53.5 63.5 L50 67.5 Z" fill="#f08aa0" stroke="#d46a82" strokeWidth="0.8" strokeLinejoin="round" />
-        <MouthShape mouth={config.mouth} />
-        <Whiskers whiskers={config.whiskers} />
+        <MouthShape mouth={config.mouth} line={palette.line} />
+        <Whiskers whiskers={config.whiskers} line={palette.line} />
         <g transform="translate(100 0) scale(-1 1)">
-          <Whiskers whiskers={config.whiskers} />
+          <Whiskers whiskers={config.whiskers} line={palette.line} />
         </g>
       </g>
     </svg>
