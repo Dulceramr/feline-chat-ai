@@ -1,0 +1,88 @@
+import { conversationTitle, formatConversationDate } from '../hooks/useConversations'
+import { MOODS } from '../data/moods'
+import type { CatMessage, Conversation } from '../types'
+import CatFace from './CatFace'
+import { TrashIcon } from './Icons'
+
+interface ConversationListProps {
+  conversations: Conversation[]
+  activeId: string
+  catName: string
+  /** Mientras se graba o se reproduce una conversación no se puede cambiar de chat. */
+  disabled: boolean
+  onNew: () => void
+  onOpen: (id: string) => void
+  onDelete: (id: string) => void
+}
+
+function lastCatMessage(conversation: Conversation): CatMessage | undefined {
+  return conversation.messages.findLast((m): m is CatMessage => m.sender === 'cat')
+}
+
+/** Lista del historial: botón de nueva conversación + conversaciones guardadas. */
+export default function ConversationList({ conversations, activeId, catName, disabled, onNew, onOpen, onDelete }: ConversationListProps) {
+  return (
+    <div className="flex h-full flex-col">
+      <div className="px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-3">
+        <p className="mb-3 text-lg font-bold text-stone-900">🐾 Feline Chat</p>
+        <button
+          type="button"
+          onClick={onNew}
+          disabled={disabled}
+          className="flex w-full items-center justify-center gap-2 rounded-2xl bg-orange-500 py-3 font-semibold text-white transition active:scale-[0.98] disabled:opacity-40"
+        >
+          <span className="text-lg leading-none">+</span> Nueva conversación
+        </button>
+      </div>
+
+      <p className="px-4 pb-1 text-xs font-semibold tracking-wide text-stone-400 uppercase">Historial</p>
+      <div className="flex-1 overflow-y-auto px-2 pb-[max(1rem,env(safe-area-inset-bottom))]">
+        {conversations.length === 0 ? (
+          <p className="px-3 py-6 text-center text-sm text-stone-400">
+            Aquí aparecerán tus conversaciones con {catName}.
+          </p>
+        ) : (
+          <ul className="space-y-1">
+            {conversations.map((conversation) => {
+              const lastCat = lastCatMessage(conversation)
+              const isActive = conversation.id === activeId
+              return (
+                <li key={conversation.id} className="group relative">
+                  <button
+                    type="button"
+                    onClick={() => onOpen(conversation.id)}
+                    disabled={disabled && !isActive}
+                    aria-current={isActive ? 'true' : undefined}
+                    className={`flex w-full items-center gap-3 rounded-2xl py-2 pr-10 pl-2 text-left transition active:scale-[0.99] disabled:opacity-40 ${
+                      isActive ? 'bg-orange-100' : 'active:bg-stone-100'
+                    }`}
+                  >
+                    <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-orange-50">
+                      {lastCat ? <CatFace mood={lastCat.mood} className="size-10" animated={false} /> : '🐱'}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-semibold text-stone-800">{conversationTitle(conversation)}</span>
+                      <span className="block truncate text-xs text-stone-500">
+                        {formatConversationDate(conversation.updatedAt)}
+                        {lastCat && ` · ${MOODS[lastCat.mood].label}`}
+                      </span>
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onDelete(conversation.id)}
+                    disabled={disabled}
+                    aria-label={`Borrar conversación: ${conversationTitle(conversation)}`}
+                    className="absolute top-1/2 right-2 -translate-y-1/2 rounded-full p-2 text-stone-400 transition active:bg-stone-200 active:text-rose-600 disabled:opacity-30"
+                  >
+                    <TrashIcon className="size-4" />
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        )}
+      </div>
+    </div>
+  )
+}

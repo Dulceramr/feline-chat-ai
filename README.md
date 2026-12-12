@@ -70,6 +70,11 @@ indicadores de dolor (Feline Grimace Scale, Evangelista et al. 2019). Ver `src/d
 consultar al veterinario si el sonido es nuevo o se repite, aclara que la app no diagnostica, y en esa
 familia el gato no "escribe" textos en broma.
 
+6. **☰ Historial** → cada conversación se guarda automáticamente en el navegador (`localStorage`, sólo
+   texto, máximo 50). Desde el menú puedes empezar una nueva, abrir una anterior o borrarla.
+   En iPad horizontal y escritorio el historial queda fijo a la izquierda; en teléfono y iPad vertical
+   se abre con ☰.
+
 Si no hay micrófono o se niega el permiso, aparece "Probar con audio simulado".
 
 ## Estructura
@@ -78,7 +83,9 @@ Si no hay micrófono o se niega el permiso, aparece "Probar con audio simulado".
 src/
 ├── App.tsx                    # Orquesta estados: fase de grabación, chat, typing, modal
 ├── types.ts                   # Tipos compartidos (Message, Mood, Acoustics...)
-├── hooks/useAudioRecorder.ts  # MediaRecorder + AnalyserNode (onda), temporizador, errores
+├── hooks/
+│   ├── useAudioRecorder.ts    # MediaRecorder + AnalyserNode (onda), temporizador, errores
+│   └── useConversations.ts    # Historial de conversaciones en localStorage
 ├── services/translator.ts     # 👉 Punto de integración con la IA (hoy: mock)
 ├── data/
 │   ├── moods.ts               # Emociones, familias, vecinas y correctionGroups()
@@ -88,6 +95,8 @@ src/
 └── components/
     ├── CatFace.tsx            # Cara de gato SVG animada (una por emoción)
     ├── BodySignalsSheet.tsx   # Hoja "¿Qué viste?" del botón +
+    ├── ConversationList.tsx   # Historial (menú ☰ y barra lateral en iPad)
+    ├── Drawer.tsx             # Menú lateral
     ├── Avatar.tsx             # DiceBear con fallback a emoji offline
     ├── ChatMessage.tsx        # Burbujas humano/gato/separador + Edit mood + ⓘ
     ├── MoodInfoSheet.tsx      # Detalle "¿Por qué?" de cada interpretación

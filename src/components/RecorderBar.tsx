@@ -32,6 +32,7 @@ interface RecorderBarProps {
 export default function RecorderBar({ phase, elapsed, analyser, error, onStart, onStop, onDemo }: RecorderBarProps) {
   return (
     <footer className="border-t border-stone-200 bg-white/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur">
+      <div className="mx-auto w-full max-w-md">
       {phase === 'recording' && (
         <div className="animate-fade-in">
           <div className="mb-2 flex items-center gap-3">
@@ -90,6 +91,7 @@ export default function RecorderBar({ phase, elapsed, analyser, error, onStart, 
           </button>
         </div>
       )}
+      </div>
     </footer>
   )
 }

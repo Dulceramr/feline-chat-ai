@@ -119,3 +119,11 @@ export type Phase = 'idle' | 'recording' | 'analyzing' | 'playing'
 
 export type RecorderError = 'unsupported' | 'denied' | 'unavailable'
 export type AppError = RecorderError | 'translation'
+
+/** Una conversación guardada en el historial. */
+export interface Conversation {
+  id: string
+  createdAt: number
+  updatedAt: number
+  messages: Message[]
+}

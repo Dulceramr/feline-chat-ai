@@ -33,6 +33,12 @@ export const SettingsIcon = (props: IconProps) => (
   </svg>
 )
 
+export const MenuIcon = (props: IconProps) => (
+  <svg {...base} {...props}>
+    <path d="M4 6h16M4 12h16M4 18h16" />
+  </svg>
+)
+
 export const TrashIcon = (props: IconProps) => (
   <svg {...base} {...props}>
     <path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
