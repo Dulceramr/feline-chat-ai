@@ -63,6 +63,3 @@ export const isCoat = (value: unknown): value is Coat => typeof value === 'strin
 export const newCatId = () => `cat-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
 
 export const DEFAULT_CAT: Omit<CatProfile, 'id'> = { name: 'Michi', personality: 'sassy', coat: 'orange' }
-
-/** Avatar del humano (el del gato es su carita con su color de pelo). */
-export const HUMAN_AVATAR = 'https://api.dicebear.com/9.x/adventurer/svg?seed=Dulce&backgroundColor=ffd5dc'

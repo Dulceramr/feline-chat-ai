@@ -9,11 +9,12 @@ interface CatSwitcherSheetProps {
   activeId: string
   onSelect: (id: string) => void
   onAdd: () => void
+  onEdit: (id: string) => void
   onClose: () => void
 }
 
 /** Lista de gatos: se abre tocando el nombre del gato en el encabezado. */
-export default function CatSwitcherSheet({ cats, activeId, onSelect, onAdd, onClose }: CatSwitcherSheetProps) {
+export default function CatSwitcherSheet({ cats, activeId, onSelect, onAdd, onEdit, onClose }: CatSwitcherSheetProps) {
   const { t, tr } = useI18n()
 
   return (
@@ -23,12 +24,12 @@ export default function CatSwitcherSheet({ cats, activeId, onSelect, onAdd, onCl
           const isActive = cat.id === activeId
           const personality = PERSONALITIES[cat.personality]
           return (
-            <li key={cat.id}>
+            <li key={cat.id} className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => onSelect(cat.id)}
                 aria-current={isActive ? 'true' : undefined}
-                className={`flex w-full items-center gap-3 rounded-2xl border-2 px-3 py-2 text-left transition active:scale-[0.99] ${
+                className={`flex min-w-0 flex-1 items-center gap-3 rounded-2xl border-2 px-3 py-2 text-left transition active:scale-[0.99] ${
                   isActive ? 'border-orange-500 bg-orange-50' : 'border-stone-200 bg-white'
                 }`}
               >
@@ -44,6 +45,14 @@ export default function CatSwitcherSheet({ cats, activeId, onSelect, onAdd, onCl
                     ✓
                   </span>
                 )}
+              </button>
+              <button
+                type="button"
+                onClick={() => onEdit(cat.id)}
+                aria-label={t.cats.edit(cat.name)}
+                className="shrink-0 rounded-full p-3 text-lg transition active:scale-95 active:bg-stone-100"
+              >
+                ✏️
               </button>
             </li>
           )

@@ -26,19 +26,6 @@ export default defineConfig({
           { src: 'pwa-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
-      workbox: {
-        // Avatares de DiceBear: se cachean para que la app funcione offline.
-        runtimeCaching: [
-          {
-            urlPattern: ({ url }) => url.origin === 'https://api.dicebear.com',
-            handler: 'CacheFirst',
-            options: {
-              cacheName: 'dicebear-avatars',
-              expiration: { maxEntries: 20, maxAgeSeconds: 60 * 60 * 24 * 30 },
-            },
-          },
-        ],
-      },
     }),
   ],
 })

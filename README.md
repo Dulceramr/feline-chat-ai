@@ -77,7 +77,7 @@ familia el gato no "escribe" textos en broma.
    texto, máximo 50). Desde el menú puedes empezar una nueva, abrir una anterior o borrarla.
    En iPad horizontal y escritorio el historial queda fijo a la izquierda; en teléfono y iPad vertical
    se abre con ☰.
-8. **🌐 Español / English** → el idioma se elige en ⚙️ Perfil y se aplica al instante. La primera vez
+8. **🌐 Español / English** → el idioma se elige en ⚙️ Ajustes y se aplica al instante. La primera vez
    se detecta el idioma del dispositivo. Los mensajes guardan referencias (qué sonido, qué texto del
    gato) en vez de frases, así que todo el historial se re-traduce al cambiar de idioma; sólo lo que
    dijo el humano queda como se transcribió.
@@ -85,7 +85,10 @@ familia el gato no "escribe" textos en broma.
    agregar otro. Cada gato tiene nombre, personalidad, **color de pelo** (la carita animada se dibuja
    con ese color: naranja, gris, negro, blanco, crema, atigrado o tricolor) y su propio historial.
    Borrar un gato borra sus conversaciones. El perfil único de versiones anteriores pasa a ser el
-   primer gato, con su historial.
+   primer gato, con su historial. Cada gato se edita con ✏️ en esa lista.
+10. **⚙️ Ajustes** (el engrane, o tu avatar en el menú ☰) → idioma y tu perfil: nombre (opcional) y
+    tu avatar, dibujado en SVG (peinado, color de pelo, piel, lentes, fondo y 🎲 al azar). La app ya
+    no carga imágenes de internet: todo funciona offline.
 
 Si no hay micrófono o se niega el permiso, aparece "Probar con audio simulado".
 
@@ -102,20 +105,26 @@ src/
 ├── hooks/
 │   ├── useAudioRecorder.ts    # MediaRecorder + AnalyserNode (onda), temporizador, errores
 │   ├── useCats.ts             # Varios gatos (perfil, color de pelo) y gato activo
+│   ├── useUserProfile.ts      # Tu nombre y avatar
 │   └── useConversations.ts    # Historial por gato en localStorage
 ├── services/translator.ts     # 👉 Punto de integración con la IA (hoy: mock)
 ├── data/
 │   ├── moods.ts               # Emociones, familias, vecinas y correctionGroups()
 │   ├── bodySignals.ts         # Señales del cuerpo, diccionario y evaluateSignals()
 │   ├── catVoice.ts            # Sonidos por emoción (+ acústica y señal) y textos por personalidad
-│   └── catProfile.ts          # Personalidades, perfil por defecto, avatares DiceBear
+│   ├── catProfile.ts          # Personalidades, colores de pelo, gato por defecto
+│   └── userProfile.ts         # Opciones del avatar de la persona y validación
 └── components/
     ├── CatFace.tsx            # Cara de gato SVG animada (una por emoción)
     ├── BodySignalsSheet.tsx   # Hoja "¿Qué viste?" del botón +
     ├── BodyDictionarySheet.tsx # Diccionario corporal con buscador
     ├── ConversationList.tsx   # Historial (menú ☰ y barra lateral en iPad)
     ├── Drawer.tsx             # Menú lateral
-    ├── Avatar.tsx             # DiceBear con fallback a emoji offline
+    ├── Avatar.tsx             # Carita del gato (su color) o tu avatar
+    ├── HumanFace.tsx          # Tu avatar en SVG
+    ├── SettingsSheet.tsx      # Ajustes: idioma + tu perfil y editor de avatar
+    ├── CatProfileSheet.tsx    # Agregar / editar / borrar un gato
+    ├── CatSwitcherSheet.tsx   # "Tus gatos"
     ├── ChatMessage.tsx        # Burbujas humano/gato/separador + Edit mood + ⓘ
     ├── MoodInfoSheet.tsx      # Detalle "¿Por qué?" de cada interpretación
     ├── HealthNotice.tsx       # Aviso de salud prudente
@@ -123,7 +132,6 @@ src/
     ├── TypingIndicator.tsx
     ├── RecorderBar.tsx        # Barra inferior según la fase
     ├── Waveform.tsx           # Onda animada en <canvas>
-    └── SettingsModal.tsx      # Bottom sheet del perfil
 ```
 
 ## Conectar la IA real

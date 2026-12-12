@@ -64,6 +64,27 @@ export type L10n = Record<Lang, string>
 
 export type Sender = 'human' | 'cat'
 
+// --- Perfil de la persona usuaria ------------------------------------------
+export type SkinTone = 'light' | 'fair' | 'medium' | 'tan' | 'deep'
+export type HairStyle = 'short' | 'long' | 'curly' | 'bun' | 'ponytail' | 'bald'
+export type HairColor = 'black' | 'brown' | 'auburn' | 'blonde' | 'red' | 'gray' | 'pink' | 'blue'
+export type AvatarBg = 'peach' | 'orange' | 'mint' | 'sky' | 'lavender'
+
+/** Avatar armado por la persona (se dibuja en SVG, sin internet). */
+export interface HumanAvatar {
+  skin: SkinTone
+  hair: HairStyle
+  hairColor: HairColor
+  glasses: boolean
+  bg: AvatarBg
+}
+
+export interface UserProfile {
+  /** Puede quedar vacío: es opcional. */
+  name: string
+  avatar: HumanAvatar
+}
+
 /** Color de pelo: sirve para distinguir a cada gato de un vistazo. */
 export type Coat = 'orange' | 'gray' | 'black' | 'white' | 'cream' | 'tabby' | 'calico'
 

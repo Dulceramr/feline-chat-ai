@@ -8,14 +8,16 @@ import RecorderBar from './components/RecorderBar'
 import BodyDictionarySheet from './components/BodyDictionarySheet'
 import BodySignalsSheet from './components/BodySignalsSheet'
 import MoodInfoSheet from './components/MoodInfoSheet'
-import SettingsModal from './components/SettingsModal'
+import CatProfileSheet from './components/CatProfileSheet'
+import SettingsSheet from './components/SettingsSheet'
 import CatSwitcherSheet from './components/CatSwitcherSheet'
-import { CoatContext } from './components/coatContext'
+import { CoatContext, HumanAvatarContext } from './components/coatContext'
 import TypingIndicator from './components/TypingIndicator'
 import { MenuIcon, SettingsIcon } from './components/Icons'
 import { useAudioRecorder } from './hooks/useAudioRecorder'
 import { useConversations } from './hooks/useConversations'
 import { useCats } from './hooks/useCats'
+import { useUserProfile } from './hooks/useUserProfile'
 import { translateConversation } from './services/translator'
 import { catSound, catText, pickCatText } from './data/catVoice'
 import { useI18n } from './i18n/useI18n'
@@ -41,7 +43,12 @@ export default function App() {
   // --- Gatos ---------------------------------------------------------------
   const cats = useCats()
   const profile = cats.activeCat
-  const [settingsMode, setSettingsMode] = useState<'edit' | 'new' | null>(null)
+  /** Hoja de perfil de gato abierta: uno nuevo o el que se está editando. */
+  const [catSheet, setCatSheet] = useState<{ mode: 'new' } | { mode: 'edit'; catId: string } | null>(null)
+
+  // --- Persona usuaria (nombre, avatar; el idioma vive en I18nProvider) ---------
+  const [user, setUser] = useUserProfile()
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false)
   const [isCatSwitcherOpen, setIsCatSwitcherOpen] = useState(false)
 
   // --- Chat --------------------------------------------------------------
@@ -168,30 +175,45 @@ export default function App() {
 
   const handleAddCat = () => {
     setIsCatSwitcherOpen(false)
-    setSettingsMode('new')
+    setCatSheet({ mode: 'new' })
   }
 
+  const handleEditCat = (catId: string) => {
+    setIsCatSwitcherOpen(false)
+    setCatSheet({ mode: 'edit', catId })
+  }
+
+  const editingCat = catSheet?.mode === 'edit' ? cats.cats.find((cat) => cat.id === catSheet.catId) : undefined
+
   const handleSaveCat = (draft: CatDraft) => {
-    if (settingsMode === 'new') {
+    if (catSheet?.mode === 'new') {
       cats.add(draft)
       startNew()
       resetOverlays()
-    } else {
-      cats.update({ ...draft, id: profile.id })
+    } else if (editingCat) {
+      cats.update({ ...draft, id: editingCat.id })
     }
-    setSettingsMode(null)
+    setCatSheet(null)
   }
 
   const handleDeleteCat = () => {
-    if (!window.confirm(t.settings.confirmDelete(profile.name))) return
-    removeForCat(profile.id)
-    cats.remove(profile.id)
-    startNew()
-    resetOverlays()
-    setSettingsMode(null)
+    if (!editingCat || !window.confirm(t.settings.confirmDelete(editingCat.name))) return
+    removeForCat(editingCat.id)
+    cats.remove(editingCat.id)
+    if (editingCat.id === profile.id) {
+      startNew()
+      resetOverlays()
+    }
+    setCatSheet(null)
   }
 
-  const closeSettings = useCallback(() => setSettingsMode(null), [])
+  const closeCatSheet = useCallback(() => setCatSheet(null), [])
+
+  const openSettings = () => {
+    setIsMenuOpen(false)
+    setIsSettingsOpen(true)
+  }
+  const closeSettings = useCallback(() => setIsSettingsOpen(false), [])
   const closeCatSwitcher = useCallback(() => setIsCatSwitcherOpen(false), [])
   const closeInfo = useCallback(() => setInfoMessageId(null), [])
   const closeSignals = useCallback(() => setSignalsMessageId(null), [])
@@ -266,10 +288,13 @@ export default function App() {
       onOpen={handleOpenConversation}
       onDelete={handleDeleteConversation}
       onOpenDictionary={openDictionary}
+      user={user}
+      onOpenSettings={openSettings}
     />
   )
 
   return (
+    <HumanAvatarContext.Provider value={user.avatar}>
     <CoatContext.Provider value={profile.coat}>
     <div className="flex h-dvh bg-white">
       {/* iPad horizontal / escritorio: historial fijo a la izquierda */}
@@ -310,8 +335,8 @@ export default function App() {
             </button>
             <button
               type="button"
-              onClick={() => setSettingsMode('edit')}
-              aria-label={t.cats.edit(profile.name)}
+              onClick={openSettings}
+              aria-label={t.user.open}
               className="rounded-full p-2 transition active:bg-white/20"
             >
               <SettingsIcon className="size-5" />
@@ -380,18 +405,30 @@ export default function App() {
             activeId={profile.id}
             onSelect={handleSelectCat}
             onAdd={handleAddCat}
+            onEdit={handleEditCat}
             onClose={closeCatSwitcher}
           />
         )}
 
-        {settingsMode && (
-          <SettingsModal
-            key={settingsMode === 'new' ? 'new' : profile.id}
-            mode={settingsMode}
-            initial={settingsMode === 'new' ? newCatDraft() : profile}
+        {catSheet && (catSheet.mode === 'new' || editingCat) && (
+          <CatProfileSheet
+            key={editingCat?.id ?? 'new'}
+            mode={catSheet.mode}
+            initial={editingCat ?? newCatDraft()}
             canDelete={cats.cats.length > 1}
             onSave={handleSaveCat}
             onDelete={handleDeleteCat}
+            onClose={closeCatSheet}
+          />
+        )}
+
+        {isSettingsOpen && (
+          <SettingsSheet
+            user={user}
+            onSave={(next) => {
+              setUser(next)
+              setIsSettingsOpen(false)
+            }}
             onClose={closeSettings}
           />
         )}
@@ -400,5 +437,6 @@ export default function App() {
       {isMenuOpen && <Drawer onClose={closeMenu}>{historyList}</Drawer>}
     </div>
     </CoatContext.Provider>
+    </HumanAvatarContext.Provider>
   )
 }

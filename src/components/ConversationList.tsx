@@ -1,7 +1,8 @@
 import { conversationTitle } from '../hooks/useConversations'
 import { useI18n } from '../i18n/useI18n'
 import { MOODS } from '../data/moods'
-import type { CatMessage, Conversation } from '../types'
+import type { CatMessage, Conversation, UserProfile } from '../types'
+import HumanFace from './HumanFace'
 import CatFace from './CatFace'
 import { TrashIcon } from './Icons'
 
@@ -15,6 +16,8 @@ interface ConversationListProps {
   onOpen: (id: string) => void
   onDelete: (id: string) => void
   onOpenDictionary: () => void
+  user: UserProfile
+  onOpenSettings: () => void
 }
 
 function lastCatMessage(conversation: Conversation): CatMessage | undefined {
@@ -31,12 +34,26 @@ export default function ConversationList({
   onOpen,
   onDelete,
   onOpenDictionary,
+  user,
+  onOpenSettings,
 }: ConversationListProps) {
   const { t, tr, date } = useI18n()
   return (
     <div className="flex h-full flex-col">
       <div className="px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-3">
-        <p className="mb-3 text-lg font-bold text-stone-900">🐾 Feline Chat</p>
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <p className="text-lg font-bold text-stone-900">🐾 Feline Chat</p>
+          {/* Tu avatar: abre Ajustes (perfil e idioma) */}
+          <button
+            type="button"
+            onClick={onOpenSettings}
+            aria-label={t.user.open}
+            className="flex min-w-0 items-center gap-2 rounded-full py-1 pr-1 pl-3 text-sm font-medium text-stone-600 transition active:bg-stone-200"
+          >
+            <span className="truncate">{user.name ? t.user.greeting(user.name) : t.user.menu}</span>
+            <HumanFace avatar={user.avatar} className="size-9 shrink-0" />
+          </button>
+        </div>
         <button
           type="button"
           onClick={onNew}

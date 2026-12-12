@@ -1,13 +1,13 @@
 import { useState, type FormEvent } from 'react'
 import { ALL_COATS, COATS, PERSONALITIES } from '../data/catProfile'
-import { LANGUAGES, useI18n } from '../i18n/useI18n'
-import type { CatProfile, Lang, Personality } from '../types'
+import { useI18n } from '../i18n/useI18n'
+import type { CatProfile, Personality } from '../types'
 import BottomSheet from './BottomSheet'
 import CatFace from './CatFace'
 
 type CatDraft = Omit<CatProfile, 'id'>
 
-interface SettingsModalProps {
+interface CatProfileSheetProps {
   /** `edit`: perfil del gato activo. `new`: agregar un gato. */
   mode: 'edit' | 'new'
   initial: CatDraft
@@ -19,11 +19,11 @@ interface SettingsModalProps {
 }
 
 const PERSONALITY_KEYS = Object.keys(PERSONALITIES) as Personality[]
-const LANG_KEYS = Object.keys(LANGUAGES) as Lang[]
 
 // Se monta sólo cuando está abierto, así el borrador siempre parte del perfil guardado.
-export default function SettingsModal({ mode, initial, canDelete, onSave, onDelete, onClose }: SettingsModalProps) {
-  const { lang, setLang, t, tr } = useI18n()
+/** Perfil de un gato: agregar uno nuevo o editar uno existente. */
+export default function CatProfileSheet({ mode, initial, canDelete, onSave, onDelete, onClose }: CatProfileSheetProps) {
+  const { t, tr } = useI18n()
   const [draft, setDraft] = useState(initial)
   const name = draft.name.trim()
   const isNew = mode === 'new'
@@ -37,31 +37,6 @@ export default function SettingsModal({ mode, initial, canDelete, onSave, onDele
   return (
     <BottomSheet title={isNew ? t.settings.newTitle : t.settings.title(initial.name)} onClose={onClose}>
       <form onSubmit={handleSubmit}>
-        {/* El idioma es de la app (no del gato) y se aplica al instante, sin esperar a Guardar */}
-        {!isNew && (
-          <>
-            <p className="mb-1.5 block text-sm font-medium text-stone-700" id="language-label">
-              🌐 {t.settings.language}
-            </p>
-            <div role="group" aria-labelledby="language-label" className="mb-5 grid grid-cols-2 gap-1 rounded-xl bg-stone-100 p-1">
-              {LANG_KEYS.map((key) => (
-                <button
-                  key={key}
-                  type="button"
-                  lang={key}
-                  aria-pressed={lang === key}
-                  onClick={() => setLang(key)}
-                  className={`rounded-lg py-2 text-sm font-semibold transition ${
-                    lang === key ? 'bg-white text-orange-600 shadow-sm' : 'text-stone-500 active:bg-stone-200'
-                  }`}
-                >
-                  {LANGUAGES[key]}
-                </button>
-              ))}
-            </div>
-          </>
-        )}
-
         <label className="mb-1.5 block text-sm font-medium text-stone-700" htmlFor="cat-name">
           {t.settings.name}
         </label>
