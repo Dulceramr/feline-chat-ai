@@ -77,15 +77,15 @@ familia el gato no "escribe" textos en broma.
    texto, máximo 50). Desde el menú puedes empezar una nueva, abrir una anterior o borrarla.
    En iPad horizontal y escritorio el historial queda fijo a la izquierda; en teléfono y iPad vertical
    se abre con ☰.
+8. **🌐 Español / English** → el idioma se elige en ⚙️ Perfil y se aplica al instante. La primera vez
+   se detecta el idioma del dispositivo. Los mensajes guardan referencias (qué sonido, qué texto del
+   gato) en vez de frases, así que todo el historial se re-traduce al cambiar de idioma; sólo lo que
+   dijo el humano queda como se transcribió.
 9. **🐱🐱 Varios gatos** → tocando el nombre del gato arriba se abre "Tus gatos": cambiar de gato o
    agregar otro. Cada gato tiene nombre, personalidad, **color de pelo** (la carita animada se dibuja
    con ese color: naranja, gris, negro, blanco, crema, atigrado o tricolor) y su propio historial.
    Borrar un gato borra sus conversaciones. El perfil único de versiones anteriores pasa a ser el
    primer gato, con su historial.
-8. **🌐 Español / English** → el idioma se elige en ⚙️ Perfil y se aplica al instante. La primera vez
-   se detecta el idioma del dispositivo. Los mensajes guardan referencias (qué sonido, qué texto del
-   gato) en vez de frases, así que todo el historial se re-traduce al cambiar de idioma; sólo lo que
-   dijo el humano queda como se transcribió.
 
 Si no hay micrófono o se niega el permiso, aparece "Probar con audio simulado".
 
